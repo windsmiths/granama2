@@ -12,14 +12,21 @@ void main() {
         "https://www.theguardian.com/crosswords/cryptic/30103";
     final String letters = 'has set out';
     puzzle.clue = clue;
+    puzzle.format = formatFromClue(clue);
     puzzle.letters = letters;
+    expect(puzzle.clue, clue);
     expect(puzzle.letters, letters);
     expect(puzzle.format, '5-4');
-    expect(puzzle.clue, clue);
     expect(puzzle.knowns, '__u__e_s_');
     expect(puzzle.key, 'aehossttu');
+    expect(puzzle.length, 9);
+    expect(puzzle.title, '19-across: has set out');    
+    expect(puzzle.isGuardian, true);
     expect(puzzle.clueName, '19-across');
-    expect(puzzle.title, '19-across: has set out');
+    expect(puzzle.clueText, 'Going west, has set out – a different way?');
+    expect(puzzle.puzzleName, 'Guardian Cryptic crossword No 30,103');
+    expect(puzzle.puzzleLink, 'https://www.theguardian.com/crosswords/cryptic/30103');
+
 
     print(puzzle);
   });

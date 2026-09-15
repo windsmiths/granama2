@@ -7,6 +7,9 @@ class Puzzle {
   String knowns = '';
   String key = '';
   String clueName = '';
+  String clueText = '';
+  String puzzleLink = '';
+  String puzzleName = '';
 
   List<Letter> anagramLetters = [];
   List<Letter> solutionLetters = [];
@@ -23,9 +26,11 @@ class Puzzle {
 
   set clue(String clue) {
     _clue = clue.trim();
-    format = formatFromClue(clue);
     knowns = knownsFromClue(clue).toLowerCase();
     clueName = nameFromClue(clue);
+    clueText = clueTextFromClue(clue);
+    puzzleLink = puzzleLinkFromClue(clue);
+    puzzleName = puzzleNameFromClue(clue);
   }
 
   String get clue => _clue;
@@ -37,6 +42,8 @@ class Puzzle {
   String get format => _format;
 
   String get title => ('$clueName: $letters').splitMapJoin(' ');
+
+  bool get isGuardian => puzzleName.contains('Guardian');
 
   int get length => key.length;
 
@@ -161,15 +168,21 @@ class Puzzle {
 
   @override
   String toString() =>
-      'Puzzle['
-      'letters=$letters, '
-      'format=$format, '
-      'clue=$clue, '
-      'knowns=$knowns, '
-      'key=$key, '
-      'clueName=$clueName, '
-      'anagramLetters=\n$anagramLetters, '
-      'solutionLetters=\n$solutionLetters, '
+      'Puzzle[\n'
+      'clue=$clue\n'
+      'letters=$letters\n'
+      'format=$format\n'
+      'knowns=$knowns\n'
+      'key=$key\n'
+      'length=$length\n'
+      'title=$title\n'
+      'isGuardian=$isGuardian\n'
+      'clueName=$clueName\n'
+      'clueText=$clueText\n'
+      'puzzleName=$puzzleName\n'
+      'puzzleLink=$puzzleLink\n'
+      'anagramLetters=\n$anagramLetters\n'
+      'solutionLetters=\n$solutionLetters\n'
       ']';
 }
 
@@ -222,12 +235,12 @@ String sortString(String str) {
 
 String extractMatch(String re, String str) {
   {
-    RegExp pattern = RegExp(re);
+    RegExp pattern = RegExp(re, multiLine: true);
     String? result;
     if (pattern.hasMatch(str)) {
       result = pattern.firstMatch(str)!.group(1);
     }
-    return result ?? '';
+    return result?.trim() ?? '';
   }
 }
 
@@ -235,10 +248,18 @@ String formatFromClue(String clue) =>
     extractMatch(r'\(([0-9, \/\\-]+)\)', clue);
 
 String knownsFromClue(String clue) =>
-    extractMatch(r'I currently have ([A-Za-z_]+)', clue);
+    extractMatch(r'^I currently have ([A-Za-z_]+)$', clue);
 
-String nameFromClue(String clue) =>
-    extractMatch(r'([0-9]+-[A-Za-z]+):', clue);
+String nameFromClue(String clue) => extractMatch(r'^([0-9]+-[A-Za-z]+):', clue);
+
+String clueTextFromClue(String clue) =>
+    extractMatch(r'^[0-9]+-[A-Za-z]+:(.+)\(', clue);
+
+String puzzleNameFromClue(String clue) =>
+    extractMatch(r'^I need help with (.+)$', clue);
+
+String puzzleLinkFromClue(String clue) =>
+    extractMatch(r'^(https:\/\/.+)$', clue);
 
 Iterable<RegExpMatch> formatStringMatcher(String format) {
   RegExp pattern = RegExp(r'([0-9]+)([ ,\/\\-]?)[ ,\/\\-]*');
