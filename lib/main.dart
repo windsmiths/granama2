@@ -14,17 +14,26 @@ class PuzzleSetupRoute extends StatefulWidget {
 
 class PuzzleSetupRouteState extends State<PuzzleSetupRoute> {
   final Puzzle puzzle = Puzzle();
-  late void Function(String) _setFormat;
+
+  final _formatKey = GlobalKey<_InputSectionState>();
+  final _clueKey = GlobalKey<_InputSectionState>();
+  final _lettersKey = GlobalKey<_InputSectionState>();
 
   void parseClue(String clue) {
-    puzzle.clue = clue;
-    puzzle.format = formatFromClue(clue);
-    puzzle.knowns = knownsFromClue(clue);
-    puzzle.clueName = nameFromClue(clue);  
-    _setFormat(puzzle.format);
+    _formatKey.currentState?.text = formatFromClue(clue);
   }
 
-  void go() { 
+  void go() {
+    String clue = _clueKey.currentState!.text;
+    String format = _formatKey.currentState!.text;
+    String letters = _lettersKey.currentState!.text;
+
+    if (cleanString(letters).isEmpty) return;
+    puzzle.clue = clue;
+    puzzle.format = format;
+    puzzle.knowns = knownsFromClue(puzzle.clue);
+    puzzle.clueName = nameFromClue(puzzle.clue);
+    puzzle.setLetters(letters);
     Navigator.push(
       context,
       MaterialPageRoute<void>(builder: (context) => const PuzzleSolverRoute()),
@@ -38,21 +47,19 @@ class PuzzleSetupRouteState extends State<PuzzleSetupRoute> {
       body: Column(
         children: <Widget>[
           InputSection(
-            builder: (BuildContext context, void Function(String) setText) {},
+            key: _clueKey,
             title: 'Clue',
             prompt: 'Paste clue here (optional)...',
             onSubmit: parseClue,
             allowMultiline: true,
           ),
           InputSection(
-            builder: (BuildContext context, void Function(String) setText) {
-              _setFormat = setText;
-            },
+            key: _formatKey,
             title: 'Format',
             prompt: 'Clue format (optional), e.g. 6,3',
           ),
           InputSection(
-            builder: (BuildContext context, void Function(String) setText) {},
+            key: _lettersKey,
             title: 'Solution Letters',
             prompt: 'Solution Letters...',
             onChange: (String s) {
@@ -69,27 +76,20 @@ class PuzzleSetupRouteState extends State<PuzzleSetupRoute> {
   }
 }
 
-typedef InputSectionBuilder = void Function(
-  BuildContext context,
-  void Function(String) setText,
-);
-
 class InputSection extends StatefulWidget {
   const InputSection({
     super.key,
     required this.title,
     this.prompt,
-    this.text = '',
+
     this.onChange,
     this.onSubmit,
     this.allowMultiline = false,
-    required this.builder,
   });
 
-  final InputSectionBuilder builder;
   final String title;
   final String? prompt;
-  final String text;
+
   final bool allowMultiline;
   final void Function(String)? onSubmit;
   final String Function(String)? onChange;
@@ -99,8 +99,7 @@ class InputSection extends StatefulWidget {
 }
 
 class _InputSectionState extends State<InputSection> {
-  late final TextEditingController _textEditingController =
-      TextEditingController(text: widget.text);
+  final TextEditingController _textEditingController = TextEditingController();
 
   String? _helperText;
 
@@ -132,13 +131,16 @@ class _InputSectionState extends State<InputSection> {
     _onSubmit();
   }
 
-  void setText(String s) {
-    _textEditingController.text = s;
+  set text(String? s) {
+    _textEditingController.text = s!;
+  }
+
+  String get text {
+    return _textEditingController.text;
   }
 
   @override
   Widget build(BuildContext context) {
-    widget.builder.call(context, setText);
     return Column(
       children: <Widget>[
         Text(widget.title),
