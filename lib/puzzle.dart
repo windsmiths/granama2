@@ -1,0 +1,240 @@
+import 'dart:math';
+
+class Puzzle {
+  String letters = '';
+  String format = '';
+  String clue = '';
+  String knowns = '';
+  String key = '';
+  String clueName = '';
+
+  List<Letter> anagramLetters = [];
+  List<Letter> solutionLetters = [];
+
+  void setLetters(String letters) {
+    String newKey = sortString(cleanString(letters));
+    if (newKey == key) return;
+    this.letters = letters.trim();
+    key = newKey;
+    initialise();
+  }
+
+  void setClue(String clue) {
+    this.clue = clue.trim();
+    format = formatFromClue(clue);
+    knowns = knownsFromClue(clue).toLowerCase();
+    clueName = nameFromClue(clue);
+  }
+
+  void setFormat(String format) {
+    this.format = format.trim();
+  }
+
+  String get title => ('$clueName: $letters').splitMapJoin(' ');
+
+  int get length => key.length;
+
+  void initialise() {
+    int i;
+    anagramLetters = [];
+    solutionLetters = [];
+    for (i = 0; i < length; i++) {
+      anagramLetters.add(Letter(type: LetterType.anagram));
+      anagramLetters[i].content = key[i];
+    }
+    for (i = 0; i < length; i++) {
+      solutionLetters.add(Letter(type: LetterType.solution));
+    }
+    setLocks();
+  }
+
+  void setLocks() {
+    String known, letter;
+    String anagramString;
+    for (int i = 0; i < knowns.length && i < length; i++) {
+      anagramString = lettersAsString(anagramLetters);
+      letter = solutionLetters[i].content;
+      known = knowns[i];
+      // if it's not a character, skip...
+      if (known.compareTo('a') < 0 || known.compareTo('z') > 0) {
+        continue;
+      }
+      // if it's not one of our, letters, skip...
+      if (!key.contains(known)) {
+        continue;
+      }
+      // if it's a match, just lock...
+      if (known == letter) {
+        solutionLetters[i].isLocked = true;
+        continue;
+      }
+      // if it's not empty, put it back...
+      if (letter != emptyLetter) {
+        swapLetters(
+          solutionLetters[i],
+          anagramLetters[anagramString.indexOf(emptyLetter)],
+        );
+        solutionLetters[i].isLocked = true;
+        continue;
+      }
+      // swap in the letter and lock...
+      swapLetters(
+        solutionLetters[i],
+        anagramLetters[anagramString.indexOf(known)],
+      );
+      solutionLetters[i].isLocked = true;
+    }
+    shuffle();
+  }
+
+  void reset() {
+    String lockedLetters = '';
+    for (int i = 0; i < knowns.length && i < length; i++) {
+      anagramLetters[i].content = key[i];
+      if (solutionLetters[i].isLocked) {
+        lockedLetters += solutionLetters[i].content;
+      } else {
+        solutionLetters[i].content = emptyLetter;
+      }
+    }
+    for (int j = 0; j < lockedLetters.length; j++) {
+      for (int i = 0; i < knowns.length && i < length; i++) {
+        if (anagramLetters[i].content == lockedLetters[j]) {
+          anagramLetters[i].content = emptyLetter;
+        }
+      }
+    }
+    shuffle();
+  }
+
+  void shuffle() {
+    int i, j;
+    Random random = Random();
+    for (i = length - 1; i > 0; i--) {
+      j = random.nextInt(i);
+      swapLetters(anagramLetters[i], anagramLetters[j]);
+    }
+  }
+
+  String lettersAsString(List<Letter> letters) {
+    String str = '';
+    for (int i = 0; i < letters.length; i++) {
+      str += letters[i].content;
+    }
+    return str;
+  }
+
+  Letter? findEmptyLetter(List<Letter> letters) {
+    for (int i = 0; i < length; i++) {
+      if (letters[i].content == emptyLetter) return letters[i];
+    }
+    return null;
+  }
+
+  Letter? findLetterByID(int id) {
+    for (int i = 0; i < length; i++) {
+      if (solutionLetters[i].id == id) return solutionLetters[i];
+      if (anagramLetters[i].id == id) return anagramLetters[i];
+    }
+    return null;
+  }
+
+  void swapLettersByID(int id1, int id2) {
+    Letter? letter1 = findLetterByID(id1);
+    Letter? letter2 = findLetterByID(id2);
+    swapLetters(letter1, letter2);
+  }
+
+  void swapLetters(Letter? letter1, Letter? letter2) {
+    if (letter1 == null || letter2 == null) return;
+    if (letter1.isLocked || letter2.isLocked) return;
+    String s = letter1.content;
+    letter1.content = letter2.content;
+    letter2.content = s;
+  }
+
+  @override
+  String toString() =>
+      'Puzzle['
+      'letters=$letters, '
+      'format=$format, '
+      'clue=$clue, '
+      'knowns=$knowns, '
+      'key=$key, '
+      'clueName=$clueName, '
+      'anagramLetters=\n$anagramLetters, '
+      'solutionLetters=\n$solutionLetters, '
+      ']';
+}
+
+class Letter {
+  Letter({required this.type}) {
+    id = noOfInstances;
+    noOfInstances++;
+  }
+
+  static int noOfInstances = 0;
+  late final LetterType type;
+
+  String content = ' ';
+  bool isLocked = false;
+  late final int id;
+
+  @override
+  String toString() =>
+      'Letter['
+      'type=$type, '
+      'id=$id, '
+      'content=$content, '
+      'isLocked=$isLocked'
+      ']\n';
+}
+
+enum LetterType { anagram, solution, seperator }
+
+const String emptyLetter = ' ';
+
+String cleanString(String str) {
+  // Strip out blanks and convert to LC
+  String preprocessedMessage = str.replaceAll(RegExp('[^a-zA-Z]'), '');
+  return preprocessedMessage.toLowerCase();
+}
+
+String sortString(String str) {
+  List list = [];
+  String char, sortedStr = '';
+
+  for (var i = 0; i < str.length; i++) {
+    list.add(str[i]);
+  }
+  list.sort();
+  for (char in list) {
+    sortedStr += char;
+  }
+  return sortedStr;
+}
+
+String extractMatch(String re, String str) {
+  {
+    RegExp pattern = RegExp(re);
+    String? result;
+    if (pattern.hasMatch(str)) {
+      result = pattern.firstMatch(str)!.group(1);
+    }
+    return result ?? '';
+  }
+}
+
+String formatFromClue(String clue) =>
+    extractMatch(r'\(([0-9, \/\\-]+)\)', clue);
+
+String knownsFromClue(String clue) =>
+    extractMatch(r'I currently have ([A-Za-z_]+)', clue);
+
+String nameFromClue(String clue) =>
+    extractMatch(r'([0-9]+-[A-Za-z]+):', clue);
+
+Iterable<RegExpMatch> formatStringMatcher(String format) {
+  RegExp pattern = RegExp(r'([0-9]+)([ ,\/\\-]?)[ ,\/\\-]*');
+  return pattern.allMatches(format);
+}
