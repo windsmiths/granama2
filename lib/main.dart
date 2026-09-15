@@ -31,12 +31,12 @@ class PuzzleSetupRouteState extends State<PuzzleSetupRoute> {
     if (cleanString(letters).isEmpty) return;
     puzzle.clue = clue;
     puzzle.format = format;
-    puzzle.knowns = knownsFromClue(puzzle.clue);
-    puzzle.clueName = nameFromClue(puzzle.clue);
     puzzle.letters = letters;
     Navigator.push(
       context,
-      MaterialPageRoute<void>(builder: (context) => const PuzzleSolverRoute()),
+      MaterialPageRoute<void>(
+        builder: (context) => PuzzleSolverRoute(puzzle: puzzle),
+      ),
     );
   }
 
@@ -99,6 +99,10 @@ class InputSection extends StatefulWidget {
 }
 
 class _InputSectionState extends State<InputSection> {
+  // todo improve layout
+  // disable go button
+  // mark solution letters as required
+
   final TextEditingController _textEditingController = TextEditingController();
 
   String? _helperText;
@@ -187,28 +191,60 @@ class _InputSectionState extends State<InputSection> {
   }
 }
 
-class PuzzleSolverRoute extends StatelessWidget {
-  const PuzzleSolverRoute({super.key});
+class PuzzleSolverRoute extends StatefulWidget {
+  const PuzzleSolverRoute({super.key, required this.puzzle});
 
+  final Puzzle puzzle;
+  @override
+  State<PuzzleSolverRoute> createState() => PuzzleSolverRouteState();
+}
+
+class PuzzleSolverRouteState extends State<PuzzleSolverRoute> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Anagram Solver')),
-      body: Column(
-        children: <Widget>[
-          Row(children: <Widget>[Text('Solution will go here')]),
-          Row(children: <Widget>[Text('Anagram will go here')]),
-          Center(
-            child: Row(
+      body: Padding(
+        padding: const EdgeInsets.all(8.0),
+        child: Column(
+          children: <Widget>[
+            Row(
               children: <Widget>[
-                ElevatedButton(onPressed: () {}, child: Text('Shuffle')),
-                SizedBox(width: 10),
-                ElevatedButton(onPressed: () {}, child: Text('Reset')),
+                for (var l in widget.puzzle.solutionLetters)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 2.5,
+                      vertical: 2.5,
+                    ),
+                    child: Text(l.content),
+                  ),
               ],
             ),
-          ),
-          Row(children: <Widget>[Text('Clue will go here')]),
-        ],
+            Row(
+              children: <Widget>[
+                for (var l in widget.puzzle.anagramLetters)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 2.5,
+                      vertical: 2.5,
+                    ),
+                    child: Text(l.content),
+                  ),
+              ],
+            ),
+            Center(
+              child: Row(
+                children: <Widget>[
+                  ElevatedButton(onPressed: () {}, child: Text('Shuffle')),
+                  SizedBox(width: 10),
+                  ElevatedButton(onPressed: () {}, child: Text('Reset')),
+                ],
+              ),
+            ),
+            Text('Clue'),
+            Text(widget.puzzle.clue),
+          ],
+        ),
       ),
     );
   }
