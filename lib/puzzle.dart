@@ -1,9 +1,9 @@
 import 'dart:math';
 
 class Puzzle {
-  String letters = '';
-  String format = '';
-  String clue = '';
+  String _letters = '';
+  String _format = '';
+  String _clue = '';
   String knowns = '';
   String key = '';
   String clueName = '';
@@ -11,24 +11,30 @@ class Puzzle {
   List<Letter> anagramLetters = [];
   List<Letter> solutionLetters = [];
 
-  void setLetters(String letters) {
+  set letters(String letters) {
     String newKey = sortString(cleanString(letters));
     if (newKey == key) return;
-    this.letters = letters.trim();
+    _letters = letters.trim();
     key = newKey;
     initialise();
   }
 
-  void setClue(String clue) {
-    this.clue = clue.trim();
+  String get letters => _letters;
+
+  set clue(String clue) {
+    _clue = clue.trim();
     format = formatFromClue(clue);
     knowns = knownsFromClue(clue).toLowerCase();
     clueName = nameFromClue(clue);
   }
 
-  void setFormat(String format) {
-    this.format = format.trim();
+  String get clue => _clue;
+
+  set format(String format) {
+    _format = format.trim();
   }
+
+  String get format => _format;
 
   String get title => ('$clueName: $letters').splitMapJoin(' ');
 

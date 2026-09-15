@@ -33,7 +33,7 @@ class PuzzleSetupRouteState extends State<PuzzleSetupRoute> {
     puzzle.format = format;
     puzzle.knowns = knownsFromClue(puzzle.clue);
     puzzle.clueName = nameFromClue(puzzle.clue);
-    puzzle.setLetters(letters);
+    puzzle.letters = letters;
     Navigator.push(
       context,
       MaterialPageRoute<void>(builder: (context) => const PuzzleSolverRoute()),

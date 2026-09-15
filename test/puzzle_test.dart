@@ -11,8 +11,8 @@ void main() {
         "I currently have __U__E_S_\n\n"
         "https://www.theguardian.com/crosswords/cryptic/30103";
     final String letters = 'has set out';
-    puzzle.setClue(clue);
-    puzzle.setLetters(letters);
+    puzzle.clue = clue;
+    puzzle.letters = letters;
     expect(puzzle.letters, letters);
     expect(puzzle.format, '5-4');
     expect(puzzle.clue, clue);
