@@ -3,16 +3,29 @@ import 'package:flutter/services.dart';
 import 'package:granama2/puzzle.dart';
 
 void main() {
-  runApp(const MaterialApp(title: 'Granama', home: PuzzleSetupRoute()));
+  runApp(const MaterialApp(title: 'Granama', home: PuzzleSetupPage()));
 }
 
-class PuzzleSetupRoute extends StatefulWidget {
-  const PuzzleSetupRoute({super.key});
+class Settings {
+  double inputEdgeInset = 8;
+  double setupRowSpacing = 5;
+  double solverColumnSpacing = 10;
+  double solverRowSpacing = 10;
+  double tileSize = 40;
+  double tilePadding = 2.5;
+  Color selectionColor = Colors.yellow;
+  Color lockedColor = Colors.green;
+}
+
+Settings settings = Settings();
+
+class PuzzleSetupPage extends StatefulWidget {
+  const PuzzleSetupPage({super.key});
   @override
-  State<PuzzleSetupRoute> createState() => PuzzleSetupRouteState();
+  State<PuzzleSetupPage> createState() => PuzzleSetupPageState();
 }
 
-class PuzzleSetupRouteState extends State<PuzzleSetupRoute> {
+class PuzzleSetupPageState extends State<PuzzleSetupPage> {
   final Puzzle puzzle = Puzzle();
 
   final _formatKey = GlobalKey<_InputSectionState>();
@@ -35,7 +48,7 @@ class PuzzleSetupRouteState extends State<PuzzleSetupRoute> {
     Navigator.push(
       context,
       MaterialPageRoute<void>(
-        builder: (context) => PuzzleSolverRoute(puzzle: puzzle),
+        builder: (context) => PuzzleSolverPage(puzzle: puzzle),
       ),
     );
   }
@@ -43,34 +56,47 @@ class PuzzleSetupRouteState extends State<PuzzleSetupRoute> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       appBar: AppBar(title: const Text('Anagram Setup')),
-      body: Column(
-        children: <Widget>[
-          InputSection(
-            key: _clueKey,
-            title: 'Clue',
-            prompt: 'Paste clue here (optional)...',
-            onSubmit: parseClue,
-            allowMultiline: true,
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: EdgeInsets.only(right: settings.inputEdgeInset),
+          child: Column(
+            spacing: settings.setupRowSpacing,
+            children: <Widget>[
+              InputSection(
+                key: _clueKey,
+                title: 'Clue',
+                prompt: 'Paste clue here (optional)...',
+                onSubmit: parseClue,
+                allowMultiline: true,
+              ),
+              InputSection(
+                key: _formatKey,
+                title: 'Format',
+                prompt: 'Clue format (optional), e.g. 6,3',
+              ),
+              InputSection(
+                key: _lettersKey,
+                title: 'Solution Letters',
+                prompt: 'Solution Letters...',
+                onChange: (String s) {
+                  int letters = cleanString(s).length;
+                  if (letters == 0) return '';
+                  if (letters == 1) return '1 letter';
+                  return '$letters letters';
+                },
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  icon: const Icon(Icons.arrow_forward),
+                  onPressed: go,
+                ),
+              ),
+            ],
           ),
-          InputSection(
-            key: _formatKey,
-            title: 'Format',
-            prompt: 'Clue format (optional), e.g. 6,3',
-          ),
-          InputSection(
-            key: _lettersKey,
-            title: 'Solution Letters',
-            prompt: 'Solution Letters...',
-            onChange: (String s) {
-              int letters = cleanString(s).length;
-              if (letters == 0) return '';
-              if (letters == 1) return '1 letter';
-              return '$letters letters';
-            },
-          ),
-          IconButton(icon: const Icon(Icons.next_plan), onPressed: go),
-        ],
+        ),
       ),
     );
   }
@@ -81,7 +107,6 @@ class InputSection extends StatefulWidget {
     super.key,
     required this.title,
     this.prompt,
-
     this.onChange,
     this.onSubmit,
     this.allowMultiline = false,
@@ -147,18 +172,19 @@ class _InputSectionState extends State<InputSection> {
   Widget build(BuildContext context) {
     return Column(
       children: <Widget>[
-        Text(widget.title),
         Row(
           children: <Widget>[
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.all(8.0),
+                padding: EdgeInsets.all(settings.inputEdgeInset),
                 child: TextField(
                   maxLines: widget.allowMultiline ? null : 1,
                   autofocus: true,
                   decoration: InputDecoration(
                     hintText: widget.prompt,
                     helperText: _helperText,
+                    labelText: widget.title,
+                    border: OutlineInputBorder(),
                   ),
                   controller: _textEditingController,
                   onSubmitted: (input) {
@@ -170,19 +196,31 @@ class _InputSectionState extends State<InputSection> {
                 ),
               ),
             ),
-            widget.allowMultiline
-                ? IconButton(
-                    icon: const Icon(Icons.keyboard_return),
-                    onPressed: _onSubmit,
-                  )
-                : Container(),
-            IconButton(
-              icon: const Icon(Icons.content_paste_go),
-              onPressed: _paste,
-            ),
-            IconButton(
-              icon: const Icon(Icons.cancel_rounded),
-              onPressed: _clear,
+            Column(
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.content_paste_go),
+                      onPressed: _paste,
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.cancel_rounded),
+                      onPressed: _clear,
+                    ),
+                  ],
+                ),
+                widget.allowMultiline
+                    ? Align(
+                        alignment: Alignment.centerRight,
+                        widthFactor: 2,
+                        child: IconButton(
+                          icon: const Icon(Icons.keyboard_return),
+                          onPressed: _onSubmit,
+                        ),
+                      )
+                    : Container(),
+              ],
             ),
           ],
         ),
@@ -191,60 +229,186 @@ class _InputSectionState extends State<InputSection> {
   }
 }
 
-class PuzzleSolverRoute extends StatefulWidget {
-  const PuzzleSolverRoute({super.key, required this.puzzle});
+class PuzzleSolverPage extends StatefulWidget {
+  const PuzzleSolverPage({super.key, required this.puzzle});
 
   final Puzzle puzzle;
+  static const int noSelection = -1;
+
   @override
-  State<PuzzleSolverRoute> createState() => PuzzleSolverRouteState();
+  State<PuzzleSolverPage> createState() => PuzzleSolverPageState();
 }
 
-class PuzzleSolverRouteState extends State<PuzzleSolverRoute> {
+class PuzzleSolverPageState extends State<PuzzleSolverPage> {
+  int _selectionID = PuzzleSolverPage.noSelection;
+
+  void onLetterTap(Letter letter) {
+    setState(() {
+      if (letter.isLocked) return;
+      int id = letter.id;
+      if (_selectionID == PuzzleSolverPage.noSelection) {
+        _selectionID = id;
+        return;
+      }
+      if (_selectionID != id) {
+        widget.puzzle.swapLettersByID(id, _selectionID);
+      } else {
+        if (letter.type == LetterType.solution) {
+          widget.puzzle.dropLetter(letter);
+        }
+      }
+      _selectionID = PuzzleSolverPage.noSelection;
+    });
+  }
+
+  void copy() async {
+    Clipboard.setData(
+      ClipboardData(
+        text: widget.puzzle.lettersAsString(widget.puzzle.solutionLetters),
+      ),
+    );
+  }
+
+  bool isSelected(int id) => (id == _selectionID);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       appBar: AppBar(title: const Text('Anagram Solver')),
-      body: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Column(
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                for (var l in widget.puzzle.solutionLetters)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 2.5,
-                      vertical: 2.5,
-                    ),
-                    child: Text(l.content),
-                  ),
-              ],
-            ),
-            Row(
-              children: <Widget>[
-                for (var l in widget.puzzle.anagramLetters)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 2.5,
-                      vertical: 2.5,
-                    ),
-                    child: Text(l.content),
-                  ),
-              ],
-            ),
-            Center(
-              child: Row(
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: EdgeInsets.all(settings.inputEdgeInset),
+          child: Column(
+            spacing: settings.solverRowSpacing,
+            children: <Widget>[
+              Row(
                 children: <Widget>[
-                  ElevatedButton(onPressed: () {}, child: Text('Shuffle')),
-                  SizedBox(width: 10),
-                  ElevatedButton(onPressed: () {}, child: Text('Reset')),
+                  for (int i = 0; i < widget.puzzle.length; i++)
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: settings.tilePadding,
+                        vertical: settings.tilePadding,
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Tile(
+                            letter: widget.puzzle.solutionLetters[i],
+                            onTap: onLetterTap,
+                            isSelected: isSelected,
+                          ),
+                          () {
+                            int f = widget.puzzle.formatPositions.indexOf(i);
+                            if (f < 0) return Container();
+                            return Padding(
+                              padding: EdgeInsets.only(
+                                left: settings.tilePadding * 2,
+                              ),
+                              child: Text(widget.puzzle.formatLetters[f] ?? ''),
+                            );
+                          }(),
+                        ],
+                      ),
+                    ),
                 ],
               ),
-            ),
-            Text('Clue'),
-            Text(widget.puzzle.clue),
-          ],
+              Row(
+                children: <Widget>[
+                  for (var l in widget.puzzle.anagramLetters)
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: settings.tilePadding,
+                        vertical: settings.tilePadding,
+                      ),
+                      child: Tile(
+                        letter: l,
+                        onTap: onLetterTap,
+                        isSelected: isSelected,
+                      ),
+                    ),
+                ],
+              ),
+              Center(
+                child: Row(
+                  spacing: settings.solverColumnSpacing,
+                  children: <Widget>[
+                    ElevatedButton(
+                      onPressed: () {
+                        setState(() {
+                          widget.puzzle.shuffle();
+                        });
+                      },
+                      child: Text('Shuffle'),
+                    ),
+                    ElevatedButton(
+                      onPressed: () {
+                        setState(() {
+                          widget.puzzle.reset();
+                        });
+                      },
+                      child: Text('Reset'),
+                    ),
+                    ElevatedButton(onPressed: copy, child: Text('Copy')),
+                  ],
+                ),
+              ),
+              widget.puzzle.isGuardian
+                  ? Text(
+                      '${widget.puzzle.clueName}:\n${widget.puzzle.clueTextWithFormat}\n${widget.puzzle.puzzleName}',
+                    )
+                  : Text(widget.puzzle.clue, maxLines: null),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class Tile extends StatefulWidget {
+  const Tile({
+    super.key,
+    required this.letter,
+    required this.onTap,
+    required this.isSelected,
+  });
+
+  final Letter letter;
+  final void Function(Letter) onTap;
+  final bool Function(int) isSelected;
+
+  @override
+  State<Tile> createState() => TileState();
+}
+
+class TileState extends State<Tile> {
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        widget.onTap(widget.letter);
+      },
+      onLongPress: () {
+        setState(() {
+          widget.letter.isLocked = !widget.letter.isLocked;
+        });
+      },
+      child: Container(
+        height: settings.tileSize,
+        width: settings.tileSize,
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: (widget.letter.type == LetterType.solution)
+                ? Colors.grey.shade300
+                : Colors.white,
+          ),
+          color: widget.letter.isLocked
+              ? settings.lockedColor
+              : (widget.isSelected(widget.letter.id)
+                    ? settings.selectionColor
+                    : Colors.white),
+        ),
+        child: Center(child: Text(widget.letter.content.toUpperCase())),
       ),
     );
   }

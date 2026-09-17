@@ -14,6 +14,9 @@ class Puzzle {
   List<Letter> anagramLetters = [];
   List<Letter> solutionLetters = [];
 
+  List<int?> formatPositions = [];
+  List<String?> formatLetters = [];
+
   set letters(String letters) {
     String newKey = sortString(cleanString(letters));
     if (newKey == key) return;
@@ -37,11 +40,30 @@ class Puzzle {
 
   set format(String format) {
     _format = format.trim();
+    Iterable<RegExpMatch> matches = formatStringMatcher(_format);
+    int noOfLetters;
+    int position = -1;
+    formatPositions = [];
+    formatLetters = [];
+    for (RegExpMatch m in matches) {
+      try {
+        noOfLetters = int.parse(m.group(1) ?? '');
+      } catch (ex) {
+        continue;
+      }
+      position += noOfLetters;
+      formatPositions.add(position);
+      formatLetters.add(m.group(2) == ',' ? ' ' : m.group(2));
+    }
   }
 
   String get format => _format;
 
   String get title => ('$clueName: $letters').splitMapJoin(' ');
+
+  String get fullClueInfo => '$clueName: $clueText ($format)';
+
+  String get clueTextWithFormat => '$clueText ($format)';
 
   bool get isGuardian => puzzleName.contains('Guardian');
 
@@ -63,9 +85,7 @@ class Puzzle {
 
   void setLocks() {
     String known, letter;
-    String anagramString;
     for (int i = 0; i < knowns.length && i < length; i++) {
-      anagramString = lettersAsString(anagramLetters);
       letter = solutionLetters[i].content;
       known = knowns[i];
       // if it's not a character, skip...
@@ -81,20 +101,18 @@ class Puzzle {
         solutionLetters[i].isLocked = true;
         continue;
       }
-      // if it's not empty, put it back...
-      if (letter != emptyLetter) {
-        swapLetters(
-          solutionLetters[i],
-          anagramLetters[anagramString.indexOf(emptyLetter)],
-        );
-        solutionLetters[i].isLocked = true;
+      // if it's not empty, drop letter if we will need it and unlock...
+      if (letter != Letter.emptyLetter) {
+        if (findLetter(anagramLetters, known) == null) {
+          if (knowns.substring(i + 1).contains(letter)) {
+            dropLetter(solutionLetters[i]);
+          }
+        }
+        solutionLetters[i].isLocked = false;
         continue;
       }
       // swap in the letter and lock...
-      swapLetters(
-        solutionLetters[i],
-        anagramLetters[anagramString.indexOf(known)],
-      );
+      swapLetters(solutionLetters[i], findLetter(anagramLetters, known));
       solutionLetters[i].isLocked = true;
     }
     shuffle();
@@ -107,13 +125,14 @@ class Puzzle {
       if (solutionLetters[i].isLocked) {
         lockedLetters += solutionLetters[i].content;
       } else {
-        solutionLetters[i].content = emptyLetter;
+        solutionLetters[i].content = Letter.emptyLetter;
       }
     }
     for (int j = 0; j < lockedLetters.length; j++) {
       for (int i = 0; i < knowns.length && i < length; i++) {
         if (anagramLetters[i].content == lockedLetters[j]) {
-          anagramLetters[i].content = emptyLetter;
+          anagramLetters[i].content = Letter.emptyLetter;
+          break;
         }
       }
     }
@@ -137,12 +156,15 @@ class Puzzle {
     return str;
   }
 
-  Letter? findEmptyLetter(List<Letter> letters) {
+  Letter? findLetter(List<Letter> letters, String letter) {
     for (int i = 0; i < length; i++) {
-      if (letters[i].content == emptyLetter) return letters[i];
+      if (letters[i].content == letter) return letters[i];
     }
     return null;
   }
+
+  Letter? findEmptyLetter(List<Letter> letters) =>
+      findLetter(letters, Letter.emptyLetter);
 
   Letter? findLetterByID(int id) {
     for (int i = 0; i < length; i++) {
@@ -164,6 +186,13 @@ class Puzzle {
     String s = letter1.content;
     letter1.content = letter2.content;
     letter2.content = s;
+  }
+
+  void dropLetter(Letter? letter) {
+    if (letter == null) return;
+    if (letter.isLocked) return;
+    if (letter.type != LetterType.solution) return;
+    swapLetters(letter, findLetter(anagramLetters, Letter.emptyLetter));
   }
 
   @override
@@ -192,12 +221,25 @@ class Letter {
     noOfInstances++;
   }
 
+  static const String emptyLetter = ' ';
   static int noOfInstances = 0;
   late final LetterType type;
 
-  String content = ' ';
-  bool isLocked = false;
+  String content = emptyLetter;
+  bool _isLocked = false;
   late final int id;
+
+  bool get isLocked => _isLocked;
+
+  set isLocked(bool lock) {
+    _isLocked = false;
+    if (!lock) return;
+    if (type != LetterType.solution) return;
+    if (isEmpty) return;
+    _isLocked = true;
+  }
+
+  bool get isEmpty => content == emptyLetter;
 
   @override
   String toString() =>
@@ -210,8 +252,6 @@ class Letter {
 }
 
 enum LetterType { anagram, solution, seperator }
-
-const String emptyLetter = ' ';
 
 String cleanString(String str) {
   // Strip out blanks and convert to LC
@@ -262,6 +302,6 @@ String puzzleLinkFromClue(String clue) =>
     extractMatch(r'^(https:\/\/.+)$', clue);
 
 Iterable<RegExpMatch> formatStringMatcher(String format) {
-  RegExp pattern = RegExp(r'([0-9]+)([ ,\/\\-]?)[ ,\/\\-]*');
+  RegExp pattern = RegExp(r'([0-9]+)([ ,\/\\-])[ ,\/\\-]*');
   return pattern.allMatches(format);
 }
