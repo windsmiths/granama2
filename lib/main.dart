@@ -277,90 +277,95 @@ class PuzzleSolverPageState extends State<PuzzleSolverPage> {
       resizeToAvoidBottomInset: true,
       appBar: AppBar(title: const Text('Anagram Solver')),
       body: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.all(settings.inputEdgeInset),
-          child: Column(
-            spacing: settings.solverRowSpacing,
-            children: <Widget>[
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  for (int i = 0; i < widget.puzzle.length; i++)
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: settings.tilePadding,
-                        vertical: settings.tilePadding,
-                      ),
-                      child: Row(
-                        children: <Widget>[
-                          Tile(
-                            letter: widget.puzzle.solutionLetters[i],
-                            onTap: onLetterTap,
-                            isSelected: isSelected,
-                          ),
-                          () {
-                            int f = widget.puzzle.formatPositions.indexOf(i);
-                            if (f < 0) return Container();
-                            return Padding(
-                              padding: EdgeInsets.only(
-                                left: settings.tilePadding * 2,
-                              ),
-                              child: Text(widget.puzzle.formatLetters[f] ?? ''),
-                            );
-                          }(),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  for (var l in widget.puzzle.anagramLetters)
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: settings.tilePadding,
-                        vertical: settings.tilePadding,
-                      ),
-                      child: Tile(
-                        letter: l,
-                        onTap: onLetterTap,
-                        isSelected: isSelected,
-                      ),
-                    ),
-                ],
-              ),
-              Center(
-                child: Row(
-                  spacing: settings.solverColumnSpacing,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Padding(
+            padding: EdgeInsets.all(settings.inputEdgeInset),
+            child: Column(
+              spacing: settings.solverRowSpacing,
+              children: <Widget>[
+                Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
-                    ElevatedButton(
-                      onPressed: () {
-                        setState(() {
-                          widget.puzzle.shuffle();
-                        });
-                      },
-                      child: Text('Shuffle'),
-                    ),
-                    ElevatedButton(
-                      onPressed: () {
-                        setState(() {
-                          widget.puzzle.reset();
-                        });
-                      },
-                      child: Text('Reset'),
-                    ),
-                    ElevatedButton(onPressed: copy, child: Text('Copy')),
+                    for (int i = 0; i < widget.puzzle.length; i++)
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: settings.tilePadding,
+                          vertical: settings.tilePadding,
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Tile(
+                              letter: widget.puzzle.solutionLetters[i],
+                              onTap: onLetterTap,
+                              isSelected: isSelected,
+                            ),
+                            () {
+                              int f = widget.puzzle.formatPositions.indexOf(i);
+                              if (f < 0) return Container();
+                              return Padding(
+                                padding: EdgeInsets.only(
+                                  left: settings.tilePadding * 2,
+                                ),
+                                child: Text(
+                                  widget.puzzle.formatLetters[f] ?? '',
+                                ),
+                              );
+                            }(),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
-              ),
-              widget.puzzle.isGuardian
-                  ? Text(
-                      '${widget.puzzle.clueName}:\n${widget.puzzle.clueTextWithFormat}\n${widget.puzzle.puzzleName}',
-                    )
-                  : Text(widget.puzzle.clue, maxLines: null),
-            ],
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    for (var l in widget.puzzle.anagramLetters)
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: settings.tilePadding,
+                          vertical: settings.tilePadding,
+                        ),
+                        child: Tile(
+                          letter: l,
+                          onTap: onLetterTap,
+                          isSelected: isSelected,
+                        ),
+                      ),
+                  ],
+                ),
+                Center(
+                  child: Row(
+                    spacing: settings.solverColumnSpacing,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      ElevatedButton(
+                        onPressed: () {
+                          setState(() {
+                            widget.puzzle.shuffle();
+                          });
+                        },
+                        child: Text('Shuffle'),
+                      ),
+                      ElevatedButton(
+                        onPressed: () {
+                          setState(() {
+                            widget.puzzle.reset();
+                          });
+                        },
+                        child: Text('Reset'),
+                      ),
+                      ElevatedButton(onPressed: copy, child: Text('Copy')),
+                    ],
+                  ),
+                ),
+                widget.puzzle.isGuardian
+                    ? Text(
+                        '${widget.puzzle.clueName}:\n${widget.puzzle.clueTextWithFormat}\n${widget.puzzle.puzzleName}',
+                      )
+                    : Text(widget.puzzle.clue, maxLines: null),
+              ],
+            ),
           ),
         ),
       ),
