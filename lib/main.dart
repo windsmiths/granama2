@@ -283,6 +283,7 @@ class PuzzleSolverPageState extends State<PuzzleSolverPage> {
             spacing: settings.solverRowSpacing,
             children: <Widget>[
               Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
                   for (int i = 0; i < widget.puzzle.length; i++)
                     Padding(
@@ -313,6 +314,7 @@ class PuzzleSolverPageState extends State<PuzzleSolverPage> {
                 ],
               ),
               Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
                   for (var l in widget.puzzle.anagramLetters)
                     Padding(
@@ -331,6 +333,7 @@ class PuzzleSolverPageState extends State<PuzzleSolverPage> {
               Center(
                 child: Row(
                   spacing: settings.solverColumnSpacing,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
                     ElevatedButton(
                       onPressed: () {
