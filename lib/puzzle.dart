@@ -19,7 +19,10 @@ class Puzzle {
 
   set letters(String letters) {
     String newKey = sortString(cleanString(letters));
-    if (newKey == key) return;
+    if (newKey == key) {
+      setLocks();
+      return;
+    }
     _letters = letters.trim();
     key = newKey;
     initialise();
