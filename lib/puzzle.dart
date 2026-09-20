@@ -123,7 +123,7 @@ class Puzzle {
 
   void reset() {
     String lockedLetters = '';
-    for (int i = 0; i < knowns.length && i < length; i++) {
+    for (int i = 0; i < length; i++) {
       anagramLetters[i].content = key[i];
       if (solutionLetters[i].isLocked) {
         lockedLetters += solutionLetters[i].content;
@@ -132,7 +132,7 @@ class Puzzle {
       }
     }
     for (int j = 0; j < lockedLetters.length; j++) {
-      for (int i = 0; i < knowns.length && i < length; i++) {
+      for (int i = 0; i < length; i++) {
         if (anagramLetters[i].content == lockedLetters[j]) {
           anagramLetters[i].content = Letter.emptyLetter;
           break;
