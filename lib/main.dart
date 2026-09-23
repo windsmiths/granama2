@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:granama2/puzzle.dart';
+import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 void main() {
   runApp(const MaterialApp(title: 'Granama', home: PuzzleSetupPage()));
@@ -26,11 +29,54 @@ class PuzzleSetupPage extends StatefulWidget {
 }
 
 class PuzzleSetupPageState extends State<PuzzleSetupPage> {
+
+  late StreamSubscription _intentSub;
   final Puzzle puzzle = Puzzle();
 
   final _formatKey = GlobalKey<_InputSectionState>();
   final _clueKey = GlobalKey<_InputSectionState>();
   final _lettersKey = GlobalKey<_InputSectionState>();
+
+    @override
+  void initState() {
+    super.initState();
+
+    // Listen to media sharing coming from outside the app while the app is in  memory.
+    _intentSub = ReceiveSharingIntent.instance.getMediaStream().listen((values) {
+      setState(() {
+        if (values.isNotEmpty) {
+          SharedMediaFile value = values[0];
+          if (value.type == SharedMediaType.text) {
+            _clueKey.currentState!.text = value.path;
+          }
+        }
+        // Tell the library that we are done processing the intent.
+        ReceiveSharingIntent.instance.reset();
+      });
+    }, onError: (err) {
+      print("getIntentDataStream error: $err");
+    });
+
+    // Get the media sharing coming from outside the app while the app is closed.
+    ReceiveSharingIntent.instance.getInitialMedia().then((values) {
+      setState(() {
+        if (values.isNotEmpty) {
+          SharedMediaFile value = values[0];
+          if (value.type == SharedMediaType.text) {
+            _clueKey.currentState!.text = value.path;
+          }
+        }
+        // Tell the library that we are done processing the intent.
+        ReceiveSharingIntent.instance.reset();
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _intentSub.cancel();
+    super.dispose();
+  }
 
   void parseClue(String clue) {
     _formatKey.currentState?.text = formatFromClue(clue);
