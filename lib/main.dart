@@ -36,6 +36,7 @@ class PuzzleSetupPageState extends State<PuzzleSetupPage> {
   final _formatKey = GlobalKey<_InputSectionState>();
   final _clueKey = GlobalKey<_InputSectionState>();
   final _lettersKey = GlobalKey<_InputSectionState>();
+  bool enableGoButton = false;
 
     @override
   void initState() {
@@ -48,6 +49,7 @@ class PuzzleSetupPageState extends State<PuzzleSetupPage> {
           SharedMediaFile value = values[0];
           if (value.type == SharedMediaType.text) {
             _clueKey.currentState!.text = value.path;
+            _clueKey.currentState!._onSubmit();
           }
         }
         // Tell the library that we are done processing the intent.
@@ -64,6 +66,7 @@ class PuzzleSetupPageState extends State<PuzzleSetupPage> {
           SharedMediaFile value = values[0];
           if (value.type == SharedMediaType.text) {
             _clueKey.currentState!.text = value.path;
+            _clueKey.currentState!._onSubmit();
           }
         }
         // Tell the library that we are done processing the intent.
@@ -128,6 +131,9 @@ class PuzzleSetupPageState extends State<PuzzleSetupPage> {
                 prompt: 'Solution Letters...',
                 onChange: (String s) {
                   int letters = cleanString(s).length;
+                  setState(() {
+                    enableGoButton = letters > 2;
+                  });
                   if (letters == 0) return '';
                   if (letters == 1) return '1 letter';
                   return '$letters letters';
@@ -137,7 +143,7 @@ class PuzzleSetupPageState extends State<PuzzleSetupPage> {
                 alignment: Alignment.centerRight,
                 child: IconButton(
                   icon: const Icon(Icons.arrow_forward),
-                  onPressed: go,
+                  onPressed: enableGoButton? go: null,
                 ),
               ),
             ],
