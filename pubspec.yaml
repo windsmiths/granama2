@@ -7,10 +7,13 @@ environment:
   sdk: ^3.13.2
 
 dependencies:
+  flex_color_picker: ^4.0.0
   flutter:
     sdk: flutter
   receive_sharing_intent: ^1.9.0
   rename_app: ^1.6.6
+  shared_preferences: ^2.5.5
+  settings_ui: ^3.0.1
 
 dev_dependencies:
   flutter_test:
