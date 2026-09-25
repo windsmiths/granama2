@@ -1,26 +1,176 @@
 import 'dart:async';
 
+import 'package:flutter_color_picker_plus/flutter_color_picker_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:granama2/puzzle.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:settings_ui/settings_ui.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await settings.load();
   runApp(const MaterialApp(title: 'Granama', home: PuzzleSetupPage()));
 }
 
 class Settings {
-  double inputEdgeInset = 8;
-  double setupRowSpacing = 5;
-  double solverColumnSpacing = 10;
-  double solverRowSpacing = 10;
-  double tileSize = 40;
-  double tilePadding = 2.5;
-  Color selectionColor = Colors.yellow;
-  Color lockedColor = Colors.green;
+  Future<void> load() async {
+    int color;
+    color = await _loadInt('selectionColor', _selectionColor.value);
+    _selectionColor = Color(color);
+    color = await _loadInt('lockedColor', _lockedColor.value);
+    _lockedColor = Color(color);
+  }
+
+  Future<int> _loadInt(String key, int defaultValue) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(key) ?? defaultValue;
+  }
+
+  Future<void> _saveInt(String key, int value) async {
+    final prefs = await SharedPreferences.getInstance();
+    prefs.setInt(key, value);
+  }
+
+  final double inputEdgeInset = 8;
+  final double setupRowSpacing = 5;
+  final double solverColumnSpacing = 10;
+  final double solverRowSpacing = 10;
+  final double tileSize = 40;
+  final double tilePadding = 2.5;
+  Color _selectionColor = Colors.yellow;
+  Color _lockedColor = Colors.green;
+
+  Color get selectionColor => _selectionColor;
+
+  void setSelectionColor(Color color) async {
+    _selectionColor = color;
+    await _saveInt('selectionColor', color.value);
+  }
+
+  Color get lockedColor => _lockedColor;
+
+  void setLockedColor(Color color) async {
+    _lockedColor = color;
+    await _saveInt('lockedColor', color.value);
+  }
 }
 
 Settings settings = Settings();
+
+class ColorPickerScreen extends StatefulWidget {
+  const ColorPickerScreen({
+    super.key,
+    this.title = 'Pick Colour...',
+    required this.initialColor,
+    required this.onChange,
+  });
+  final String title;
+  final Color initialColor;
+  final void Function(Color) onChange;
+
+  @override
+  State<ColorPickerScreen> createState() => _ColorPickerScreenState();
+}
+
+class _ColorPickerScreenState extends State<ColorPickerScreen> {
+  void changeColor(Color color) {
+    if (color != widget.initialColor) {
+      widget.onChange(color);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.title)),
+      body: Center(
+        child: MaterialPicker(
+          pickerColor: widget.initialColor,
+          onColorChanged: changeColor,
+        ),
+      ),
+    );
+  }
+}
+
+class PuzzleSettingsScreen extends StatefulWidget {
+  PuzzleSettingsScreen({super.key, required Settings settings});
+
+  late final Settings settings;
+  final Letter lockedLetter = Letter(type: LetterType.solution);
+  final Letter selectedLetter = Letter(type: LetterType.solution);
+
+  @override
+  State<PuzzleSettingsScreen> createState() => _PuzzleSettingsScreenState();
+}
+
+class _PuzzleSettingsScreenState extends State<PuzzleSettingsScreen> {
+  @override
+  Widget build(BuildContext context) {
+    widget.lockedLetter.content = 'a';
+    widget.lockedLetter.isLocked = true;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: SettingsList(
+        sections: [
+          SettingsSection(
+            title: const Text('Appearance'),
+            tiles: [
+              SettingsTile(
+                leading: Tile(
+                  letter: widget.selectedLetter,
+                  onTap: (p0) {},
+                  isSelected: (p0) => true,
+                ),
+                title: const Text('Selection colour'),
+                onPressed: (context) {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => ColorPickerScreen(
+                        title: 'Pick colour for selected letters...',
+                        initialColor: settings.selectionColor,
+                        onChange: (p0) {
+                          setState(() {
+                            settings.setSelectionColor(p0);
+                          });
+                        },
+                      ),
+                    ),
+                  );
+                },
+              ),
+              SettingsTile(
+                leading: Tile(
+                  letter: widget.lockedLetter,
+                  onTap: (p0) {},
+                  isSelected: (p0) => false,
+                ),
+                title: const Text('Locked colour'),
+                onPressed: (context) {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => ColorPickerScreen(
+                        title: 'Pick colour for locked letters...',
+                        initialColor: settings.lockedColor,
+                        onChange: (p0) {
+                          setState(() {
+                            settings.setLockedColor(p0);
+                          });
+                        },
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class PuzzleSetupPage extends StatefulWidget {
   const PuzzleSetupPage({super.key});
@@ -29,7 +179,6 @@ class PuzzleSetupPage extends StatefulWidget {
 }
 
 class PuzzleSetupPageState extends State<PuzzleSetupPage> {
-
   late StreamSubscription _intentSub;
   final Puzzle puzzle = Puzzle();
 
@@ -38,26 +187,29 @@ class PuzzleSetupPageState extends State<PuzzleSetupPage> {
   final _lettersKey = GlobalKey<_InputSectionState>();
   bool enableGoButton = false;
 
-    @override
+  @override
   void initState() {
     super.initState();
 
     // Listen to media sharing coming from outside the app while the app is in  memory.
-    _intentSub = ReceiveSharingIntent.instance.getMediaStream().listen((values) {
-      setState(() {
-        if (values.isNotEmpty) {
-          SharedMediaFile value = values[0];
-          if (value.type == SharedMediaType.text) {
-            _clueKey.currentState!.text = value.path;
-            _clueKey.currentState!._onSubmit();
+    _intentSub = ReceiveSharingIntent.instance.getMediaStream().listen(
+      (values) {
+        setState(() {
+          if (values.isNotEmpty) {
+            SharedMediaFile value = values[0];
+            if (value.type == SharedMediaType.text) {
+              _clueKey.currentState!.text = value.path;
+              _clueKey.currentState!._onSubmit();
+            }
           }
-        }
-        // Tell the library that we are done processing the intent.
-        ReceiveSharingIntent.instance.reset();
-      });
-    }, onError: (err) {
-      print("getIntentDataStream error: $err");
-    });
+          // Tell the library that we are done processing the intent.
+          ReceiveSharingIntent.instance.reset();
+        });
+      },
+      onError: (err) {
+        print("getIntentDataStream error: $err");
+      },
+    );
 
     // Get the media sharing coming from outside the app while the app is closed.
     ReceiveSharingIntent.instance.getInitialMedia().then((values) {
@@ -106,7 +258,23 @@ class PuzzleSetupPageState extends State<PuzzleSetupPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      appBar: AppBar(title: const Text('Anagram Setup')),
+      appBar: AppBar(
+        title: const Text('Anagram Setup'),
+        actions: <Widget>[
+          IconButton(
+            icon: Icon(Icons.settings),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (context) =>
+                      PuzzleSettingsScreen(settings: settings),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
         child: Padding(
           padding: EdgeInsets.only(right: settings.inputEdgeInset),
@@ -143,7 +311,7 @@ class PuzzleSetupPageState extends State<PuzzleSetupPage> {
                 alignment: Alignment.centerRight,
                 child: IconButton(
                   icon: const Icon(Icons.arrow_forward),
-                  onPressed: enableGoButton? go: null,
+                  onPressed: enableGoButton ? go : null,
                 ),
               ),
             ],
@@ -176,9 +344,7 @@ class InputSection extends StatefulWidget {
 }
 
 class _InputSectionState extends State<InputSection> {
-  // todo improve layout
-  // disable go button
-  // mark solution letters as required
+  // todo mark solution letters as required
 
   final TextEditingController _textEditingController = TextEditingController();
 
