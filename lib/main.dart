@@ -17,10 +17,15 @@ void main() async {
 class Settings {
   Future<void> load() async {
     int color;
-    color = await _loadInt('selectionColor', _selectionColor.value);
+    int uc;
+    color = await _loadInt('selectionColor', _selectionColor.toARGB32());
     _selectionColor = Color(color);
-    color = await _loadInt('lockedColor', _lockedColor.value);
+    color = await _loadInt('lockedColor', _lockedColor.toARGB32());
     _lockedColor = Color(color);
+    uc = await _loadInt('solutionLettersUC', _solutionLettersUC?1:0);
+    _solutionLettersUC = uc !=0;
+    uc = await _loadInt('puzzleLettersUC', _puzzleLettersUC?1:0);
+    _puzzleLettersUC = uc !=0;
   }
 
   Future<int> _loadInt(String key, int defaultValue) async {
@@ -41,19 +46,31 @@ class Settings {
   final double tilePadding = 2.5;
   Color _selectionColor = Colors.yellow;
   Color _lockedColor = Colors.green;
+  bool _solutionLettersUC = true;
+  bool _puzzleLettersUC = true;
 
   Color get selectionColor => _selectionColor;
-
   void setSelectionColor(Color color) async {
     _selectionColor = color;
-    await _saveInt('selectionColor', color.value);
+    await _saveInt('selectionColor', color.toARGB32());
   }
 
   Color get lockedColor => _lockedColor;
-
   void setLockedColor(Color color) async {
     _lockedColor = color;
-    await _saveInt('lockedColor', color.value);
+    await _saveInt('lockedColor', color.toARGB32());
+  }
+
+  bool get puzzleLettersUC => _puzzleLettersUC;
+  void setPuzzleLettersUC(bool uc) async {
+    _puzzleLettersUC = uc;
+    await _saveInt('puzzleLettersUC', uc?1:0);
+  }
+
+  bool get solutionLettersUC => _solutionLettersUC;
+  void setSolutionLettersUC(bool uc) async {
+    _solutionLettersUC = uc;
+    await _saveInt('setSolutionLettersUC', uc?1:0);
   }
 }
 
@@ -100,7 +117,9 @@ class PuzzleSettingsScreen extends StatefulWidget {
 
   late final Settings settings;
   final Letter lockedLetter = Letter(type: LetterType.solution);
-  final Letter selectedLetter = Letter(type: LetterType.solution);
+  final Letter selectedLetter = Letter(type: LetterType.anagram);
+  final Letter solutionLetter = Letter(type: LetterType.solution);
+  final Letter anagramLetter = Letter(type: LetterType.anagram);
 
   @override
   State<PuzzleSettingsScreen> createState() => _PuzzleSettingsScreenState();
@@ -111,6 +130,9 @@ class _PuzzleSettingsScreenState extends State<PuzzleSettingsScreen> {
   Widget build(BuildContext context) {
     widget.lockedLetter.content = 'a';
     widget.lockedLetter.isLocked = true;
+    widget.selectedLetter.content = 'b';
+    widget.solutionLetter.content = 'c';
+    widget.anagramLetter.content = 'd';
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: SettingsList(
@@ -118,6 +140,29 @@ class _PuzzleSettingsScreenState extends State<PuzzleSettingsScreen> {
           SettingsSection(
             title: const Text('Appearance'),
             tiles: [
+              SettingsTile(
+                leading: Tile(
+                  letter: widget.lockedLetter,
+                  onTap: (p0) {},
+                  isSelected: (p0) => false,
+                ),
+                title: const Text('Locked colour'),
+                onPressed: (context) {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => ColorPickerScreen(
+                        title: 'Pick colour for locked letters...',
+                        initialColor: settings.lockedColor,
+                        onChange: (p0) {
+                          setState(() {
+                            settings.setLockedColor(p0);
+                          });
+                        },
+                      ),
+                    ),
+                  );
+                },
+              ),
               SettingsTile(
                 leading: Tile(
                   letter: widget.selectedLetter,
@@ -141,28 +186,28 @@ class _PuzzleSettingsScreenState extends State<PuzzleSettingsScreen> {
                   );
                 },
               ),
-              SettingsTile(
+
+              SettingsTile.switchTile(
+                title: const Text('Show solution letters as UC'),
+                initialValue: settings.solutionLettersUC,
                 leading: Tile(
-                  letter: widget.lockedLetter,
+                  letter: widget.solutionLetter,
                   onTap: (p0) {},
                   isSelected: (p0) => false,
                 ),
-                title: const Text('Locked colour'),
-                onPressed: (context) {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (context) => ColorPickerScreen(
-                        title: 'Pick colour for locked letters...',
-                        initialColor: settings.lockedColor,
-                        onChange: (p0) {
-                          setState(() {
-                            settings.setLockedColor(p0);
-                          });
-                        },
-                      ),
-                    ),
-                  );
-                },
+                onToggle: (value){
+                    setState(() {settings.setSolutionLettersUC(value);});},
+              ),
+              SettingsTile.switchTile(
+                title: const Text('Show puzzle letters as UC'),
+                initialValue: settings.puzzleLettersUC,
+                leading: Tile(
+                  letter: widget.anagramLetter,
+                  onTap: (p0) {},
+                  isSelected: (p0) => false,
+                ),
+                onToggle: (value){
+                  setState(() {settings.setPuzzleLettersUC(value);});},
               ),
             ],
           ),
@@ -634,7 +679,17 @@ class TileState extends State<Tile> {
                     ? settings.selectionColor
                     : Colors.white),
         ),
-        child: Center(child: Text(widget.letter.content.toUpperCase())),
+        child: Center(
+          child: Text(
+            widget.letter.type == LetterType.solution
+                ? settings.solutionLettersUC
+                      ? widget.letter.content.toUpperCase()
+                      : widget.letter.content.toLowerCase()
+                : settings.puzzleLettersUC
+                ? widget.letter.content.toUpperCase()
+                : widget.letter.content.toLowerCase(),
+          ),
+        ),
       ),
     );
   }
