@@ -11,6 +11,8 @@ class Puzzle {
   String puzzleLink = '';
   String puzzleName = '';
 
+  ArrangementType arrangement = ArrangementType.AlignedWithSolution;
+
   List<Letter> anagramLetters = [];
   List<Letter> solutionLetters = [];
 
@@ -106,7 +108,7 @@ class Puzzle {
       }
       // if it's not empty, drop letter if we will need it and unlock...
       if (letter != Letter.emptyLetter) {
-        if (findLetter(anagramLetters, known) == null) {
+        if (findFirstLetter(anagramLetters, known) == null) {
           if (knowns.substring(i + 1).contains(letter)) {
             dropLetter(solutionLetters[i]);
           }
@@ -115,7 +117,7 @@ class Puzzle {
         continue;
       }
       // swap in the letter and lock...
-      swapLetters(solutionLetters[i], findLetter(anagramLetters, known));
+      swapLetters(solutionLetters[i], findFirstLetter(anagramLetters, known));
       solutionLetters[i].isLocked = true;
     }
     shuffle();
@@ -149,6 +151,37 @@ class Puzzle {
       j = random.nextInt(i);
       swapLetters(anagramLetters[i], anagramLetters[j]);
     }
+    arrange();
+  }
+
+  void arrange() {
+    switch (arrangement) {
+      case ArrangementType.Random:
+        return;
+      case ArrangementType.StackedLeft:
+        for (int i = 0; i < length - 1; i++) {
+          if (anagramLetters[i].isEmpty) {
+            int? j = findIndexOfFirstNonEmptyLetter(anagramLetters, reverse: true);
+            if (j == null) return;
+            if (j < i) return;
+            swapLetters(anagramLetters[i], anagramLetters[j]);
+          }
+        }
+      case ArrangementType.AlignedWithSolution:
+        for (int i = 0; i < length; i++) {
+          if (solutionLetters[i].isEmpty) {
+            if (anagramLetters[i].isEmpty) {
+              Letter? l = findFirstNonEmptyLetter(anagramLetters, reverse: true);
+              swapLetters(anagramLetters[i], l);
+            }
+          } else {
+            if (!anagramLetters[i].isEmpty) {
+              Letter? l = findFirstEmptyLetter(anagramLetters, reverse: true);
+              swapLetters(anagramLetters[i], l);
+            }
+          }
+        }
+    }
   }
 
   String lettersAsString(List<Letter> letters) {
@@ -159,15 +192,35 @@ class Puzzle {
     return str;
   }
 
-  Letter? findLetter(List<Letter> letters, String letter) {
+  Letter? findFirstLetter(
+    List<Letter> letters,
+    String letter, {
+    bool reverse = false,
+  }) {
     for (int i = 0; i < length; i++) {
-      if (letters[i].content == letter) return letters[i];
+      int j = reverse ? length - 1 - i : i;
+      if (letters[j].content == letter) return letters[j];
     }
     return null;
   }
 
-  Letter? findEmptyLetter(List<Letter> letters) =>
-      findLetter(letters, Letter.emptyLetter);
+  Letter? findFirstEmptyLetter(List<Letter> letters, {bool reverse = false}) =>
+      findFirstLetter(letters, Letter.emptyLetter, reverse: reverse);
+
+  int? findIndexOfFirstNonEmptyLetter(List<Letter> letters, {bool reverse = false}) {
+      for (int i = 0; i < length; i++) {
+        int j = reverse ? length - 1 - i : i;
+        if (letters[j].content != Letter.emptyLetter) return j;
+      }
+    return null;
+  }
+
+  Letter? findFirstNonEmptyLetter(List<Letter> letters, {bool reverse = false}) {
+    int? i = findIndexOfFirstNonEmptyLetter(letters, reverse: reverse);
+    return i == null? null: letters[i];
+  }
+
+
 
   Letter? findLetterByID(int id) {
     for (int i = 0; i < length; i++) {
@@ -195,7 +248,7 @@ class Puzzle {
     if (letter == null) return;
     if (letter.isLocked) return;
     if (letter.type != LetterType.solution) return;
-    swapLetters(letter, findLetter(anagramLetters, Letter.emptyLetter));
+    swapLetters(letter, findFirstLetter(anagramLetters, Letter.emptyLetter));
   }
 
   @override
@@ -255,6 +308,14 @@ class Letter {
 }
 
 enum LetterType { anagram, solution, seperator }
+
+enum ArrangementType { Random, StackedLeft, AlignedWithSolution }
+
+const ArrangementTypeNames = {
+  ArrangementType.Random: 'Random',
+  ArrangementType.StackedLeft: 'Stacked Left',
+  ArrangementType.AlignedWithSolution: 'Align with Solution',
+};
 
 String cleanString(String str) {
   // Strip out blanks and convert to LC
