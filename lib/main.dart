@@ -10,7 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:settings_ui/settings_ui.dart';
 
 // TODO
-// Sort out colour picker - cnacel, preview, dot at end
+// Sort out colour picker - cancel, preview, dot at end
 // tidy
 // Settings sections
 // go button in app bar
@@ -19,6 +19,7 @@ import 'package:settings_ui/settings_ui.dart';
 // background tile colour
 // theme selection
 // centre puzzle
+
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -106,13 +107,13 @@ class Settings {
     _saveBool('setSolutionLettersUC', uc);
   }
 
-  double get anagramTileRadius => anagramTileRadiusPC / 100 * tileSize;
+  double get anagramTileRadius => anagramTileRadiusPC / 100 * tileSize / 2;
   void setAnagramTileRadiusPC(double pc) async {
     anagramTileRadiusPC = pc;
     await _saveDouble('anagramTileRadiusPC', pc);
   }
 
-  double get solutionTileRadius => solutionTileRadiusPC / 100 * tileSize;
+  double get solutionTileRadius => solutionTileRadiusPC / 100 * tileSize / 2;
   void setSolutionTileRadiusPC(double pc) async {
     solutionTileRadiusPC = pc;
     await _saveDouble('solutionTileRadiusPC', pc);
@@ -251,134 +252,137 @@ class _PuzzleSettingsScreenState extends State<PuzzleSettingsScreen> {
       appBar: AppBar(title: const Text('Settings')),
       body: SingleChildScrollView(
         child: Center(
-          child: Column(
-            children: [
-              SettingSection(
-                title: const Text('Options'),
-                tiles: [
-                  SettingSingleOptionTile(
-                    title: Text(
-                      'Arrangement - ${arrangementTypeNames[settings.arrangement.index]}',
+          child: Padding(
+            padding: EdgeInsets.all(settings.inputEdgeInset),
+            child: Column(
+              children: [
+                SettingSection(
+                  title: const Text('Options'),
+                  tiles: [
+                    SettingSingleOptionTile(
+                      title: Text(
+                        'Arrangement - ${arrangementTypeNames[settings.arrangement.index]}',
+                      ),
+                      initialOption:
+                          arrangementTypeNames[settings.arrangement.index],
+                      dialogTitle: 'Arrangement',
+                      options: arrangementTypeNames,
+                      onSubmitted: (value) {
+                        setState(() {
+                          settings.setArrangement(
+                            ArrangementType.values[arrangementTypeNames.indexOf(
+                              value,
+                            )],
+                          );
+                        });
+                      },
                     ),
-                    initialOption: arrangementTypeNames[settings.arrangement.index],
-                    dialogTitle: 'Arrangement',
-                    options: arrangementTypeNames,
-                    onSubmitted: (value) {
-                      setState(() {
-                        settings.setArrangement(
-                          ArrangementType.values[arrangementTypeNames.indexOf(
-                            value,
-                          )],
-                        );
-                      });
-                    },
-                  ),
-                ],
-              ),
-              SettingSection(
-                title: const Text('Colours'),
-                tiles: [
-                  SettingColorTile(
-                    icon: Tile(
-                      letter: widget.lockedLetter,
-                      onTap: (p0) {},
-                      isSelected: (p0) => false,
-                    ),
-                    title: const Text('Locked colour'),
-                    dialogTitle: 'Pick Locked colour',
-                    colorPickers: [ColorPickerType.primary],
-                    enableOpacity: false,
-                    initialColor: settings.lockedColor,
-                    onSubmitted: (value) {
-                      setState(() {
-                        settings.setLockedColor(value);
-                      });
-                    },
+                  ],
+                ),
+                SettingSection(
+                  title: const Text('Colours'),
+                  tiles: [
+                    SettingColorTile(
+                      // icon: Tile(
+                      //   letter: widget.lockedLetter,
+                      //   onTap: (p0) {},
+                      //   isSelected: (p0) => false,
+                      // ),
+                      title: const Text('Locked colour'),
+                      dialogTitle: 'Pick Locked colour',
+                      colorPickers: [ColorPickerType.primary],
+                      enableOpacity: false,
+                      initialColor: settings.lockedColor,
+                      onSubmitted: (value) {
+                        setState(() {
+                          settings.setLockedColor(value);
+                        });
+                      },
 
-                    //     (context) {
-                    //   Navigator.of(context).push(
-                    //     MaterialPageRoute<void>(
-                    //       builder: (context) => ColorPickerScreen(
-                    //         title: 'Pick colour for locked letters...',
-                    //         initialColor: settings.lockedColor,
-                    //         onChange: (p0) {
-                    //           setState(() {
-                    //             settings.setLockedColor(p0);
-                    //           });
-                    //         },
-                    //       ),
-                    //     ),
-                    //   );
-                    // },
-                  ),
-                  SettingColorTile(
-                    icon: Tile(
-                      letter: widget.selectedLetter,
-                      onTap: (p0) {},
-                      isSelected: (p0) => true,
+                      //     (context) {
+                      //   Navigator.of(context).push(
+                      //     MaterialPageRoute<void>(
+                      //       builder: (context) => ColorPickerScreen(
+                      //         title: 'Pick colour for locked letters...',
+                      //         initialColor: settings.lockedColor,
+                      //         onChange: (p0) {
+                      //           setState(() {
+                      //             settings.setLockedColor(p0);
+                      //           });
+                      //         },
+                      //       ),
+                      //     ),
+                      //   );
+                      // },
                     ),
-                    title: const Text('Selected colour'),
-                    dialogTitle: 'Pick Selected colour',
-                    colorPickers: [ColorPickerType.primary],
-                    enableOpacity: false,
-                    initialColor: settings.selectedColor,
-                    onSubmitted: (value) {
-                      setState(() {
-                        settings.setSelectedColor(value);
-                      });
-                    },
-                    onCanceled: () {},
-                    // dialogTitle: (context) {
-                    //   Navigator.of(context).push(
-                    //     MaterialPageRoute<void>(
-                    //       builder: (context) => ColorPickerScreen(
-                    //         title: 'Pick colour for selected letters...',
-                    //         initialColor: settings.selectionColor,
-                    //         onChange: (p0) {
-                    //           setState(() {
-                    //             settings.setSelectionColor(p0);
-                    //           });
-                    //         },
-                    //       ),
-                    //     ),
-                    //   );
-                    // },
-                  ),
-                ],
-              ),
-              TileSettingsSection(
-                prefix: 'Solution',
-                letter: widget.solutionLetter,
-                initialUC: settings.solutionLettersUC,
-                initialRadiusPC: settings.solutionTileRadiusPC,
-                onUC_Change: (uc) {
-                  setState(() {
-                    settings.setSolutionLettersUC(uc);
-                  });
-                },
-                onRadiusPC_Change: (pc) {
-                  setState(() {
-                    settings.setSolutionTileRadiusPC(pc);
-                  });
-                },
-              ),
-              TileSettingsSection(
-                prefix: 'Anagram',
-                letter: widget.anagramLetter,
-                initialUC: settings.anagramLettersUC,
-                initialRadiusPC: settings.anagramTileRadiusPC,
-                onUC_Change: (uc) {
-                  setState(() {
-                    settings.setAnagramLettersUC(uc);
-                  });
-                },
-                onRadiusPC_Change: (pc) {
-                  setState(() {
-                    settings.setAnagramTileRadiusPC(pc);
-                  });
-                },
-              ),
-            ],
+                    SettingColorTile(
+                      // icon: Tile(
+                      //   letter: widget.selectedLetter,
+                      //   onTap: (p0) {},
+                      //   isSelected: (p0) => true,
+                      // ),
+                      title: const Text('Selected colour'),
+                      dialogTitle: 'Pick Selected colour',
+                      colorPickers: [ColorPickerType.primary],
+                      enableOpacity: false,
+                      initialColor: settings.selectedColor,
+                      onSubmitted: (value) {
+                        setState(() {
+                          settings.setSelectedColor(value);
+                        });
+                      },
+                      // dialogTitle: (context) {
+                      //   Navigator.of(context).push(
+                      //     MaterialPageRoute<void>(
+                      //       builder: (context) => ColorPickerScreen(
+                      //         title: 'Pick colour for selected letters...',
+                      //         initialColor: settings.selectionColor,
+                      //         onChange: (p0) {
+                      //           setState(() {
+                      //             settings.setSelectionColor(p0);
+                      //           });
+                      //         },
+                      //       ),
+                      //     ),
+                      //   );
+                      // },
+                    ),
+                  ],
+                ),
+                TileSettingsSection(
+                  prefix: 'Solution',
+                  letter: widget.solutionLetter,
+                  initialUC: settings.solutionLettersUC,
+                  initialRadiusPC: settings.solutionTileRadiusPC,
+                  onUC_Change: (uc) {
+                    setState(() {
+                      settings.setSolutionLettersUC(uc);
+                    });
+                  },
+                  onRadiusPC_Change: (pc) {
+                    setState(() {
+                      settings.setSolutionTileRadiusPC(pc);
+                    });
+                  },
+                ),
+                TileSettingsSection(
+                  prefix: 'Anagram',
+                  letter: widget.anagramLetter,
+                  initialUC: settings.anagramLettersUC,
+                  initialRadiusPC: settings.anagramTileRadiusPC,
+                  onUC_Change: (uc) {
+                    setState(() {
+                      settings.setAnagramLettersUC(uc);
+                    });
+                  },
+                  onRadiusPC_Change: (pc) {
+                    setState(() {
+                      settings.setAnagramTileRadiusPC(pc);
+                    });
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -776,7 +780,9 @@ class PuzzleSolverPageState extends State<PuzzleSolverPage> {
                       if (!l.isEmpty |
                           (settings.arrangement != ArrangementType.centred))
                         Visibility(
-                          visible: !l.isEmpty | (settings.arrangement == ArrangementType.random),
+                          visible:
+                              !l.isEmpty |
+                              (settings.arrangement == ArrangementType.random),
                           maintainSize: true,
                           maintainAnimation: true,
                           maintainState: true,
@@ -866,9 +872,7 @@ class TileState extends State<Tile> {
         width: settings.tileSize,
         decoration: BoxDecoration(
           border: Border.all(
-            color: (widget.letter.type == LetterType.solution)
-                ? Colors.grey.shade300
-                : Colors.white,
+            color: Colors.grey.shade300
           ),
           borderRadius: BorderRadius.all(
             Radius.circular(
