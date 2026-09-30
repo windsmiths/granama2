@@ -15,8 +15,6 @@ import 'package:settings_ui/settings_ui.dart';
 // Settings sections
 // go button in app bar
 // on loss of focus update for clue
-// Option for layout
-// implement hide unused letters
 // drag letters
 // background tile colour
 // theme selection
@@ -32,6 +30,7 @@ class Settings {
   Future<void> load() async {
     int color;
     bool uc;
+    int a;
     color = await _load('selectedColor', _selectedColor.toARGB32());
     _selectedColor = Color(color);
     color = await _load('lockedColor', _lockedColor.toARGB32());
@@ -40,6 +39,8 @@ class Settings {
     _solutionLettersUC = uc;
     uc = await _load('anagramLettersUC', _anagramLettersUC);
     _anagramLettersUC = uc;
+    a = await _load('arrangement', _arrangement.index);
+    _arrangement = ArrangementType.values[a];
   }
 
   Future _load(String key, defaultValue) async {
@@ -79,6 +80,7 @@ class Settings {
   Color _lockedColor = Colors.green;
   bool _solutionLettersUC = true;
   bool _anagramLettersUC = true;
+  ArrangementType _arrangement = ArrangementType.alignedWithSolution;
 
   Color get selectedColor => _selectedColor;
   void setSelectedColor(Color color) {
@@ -114,6 +116,12 @@ class Settings {
   void setSolutionTileRadiusPC(double pc) async {
     solutionTileRadiusPC = pc;
     await _saveDouble('solutionTileRadiusPC', pc);
+  }
+
+  ArrangementType get arrangement => _arrangement;
+  void setArrangement(ArrangementType a) async {
+    _arrangement = a;
+    await _saveInt('arrangement', a.index);
   }
 }
 
@@ -245,6 +253,28 @@ class _PuzzleSettingsScreenState extends State<PuzzleSettingsScreen> {
         child: Center(
           child: Column(
             children: [
+              SettingSection(
+                title: const Text('Options'),
+                tiles: [
+                  SettingSingleOptionTile(
+                    title: Text(
+                      'Arrangement - ${arrangementTypeNames[settings.arrangement.index]}',
+                    ),
+                    initialOption: arrangementTypeNames[settings.arrangement.index],
+                    dialogTitle: 'Arrangement',
+                    options: arrangementTypeNames,
+                    onSubmitted: (value) {
+                      setState(() {
+                        settings.setArrangement(
+                          ArrangementType.values[arrangementTypeNames.indexOf(
+                            value,
+                          )],
+                        );
+                      });
+                    },
+                  ),
+                ],
+              ),
               SettingSection(
                 title: const Text('Colours'),
                 tiles: [
@@ -455,6 +485,7 @@ class PuzzleSetupPageState extends State<PuzzleSetupPage> {
                       PuzzleSettingsScreen(), //settings: settings),
                 ),
               );
+              puzzle.arrangement = settings.arrangement;
               setState(() {});
             },
           ),
@@ -691,6 +722,7 @@ class PuzzleSolverPageState extends State<PuzzleSolverPage> {
                   builder: (context) => PuzzleSettingsScreen(),
                 ),
               );
+              widget.puzzle.arrangement = settings.arrangement;
               setState(() {});
             },
           ),
@@ -741,9 +773,10 @@ class PuzzleSolverPageState extends State<PuzzleSolverPage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
                     for (var l in widget.puzzle.anagramLetters)
-                      if (!l.isEmpty | true) // todo set from settings
+                      if (!l.isEmpty |
+                          (settings.arrangement != ArrangementType.centred))
                         Visibility(
-                          visible: !l.isEmpty,
+                          visible: !l.isEmpty | (settings.arrangement == ArrangementType.random),
                           maintainSize: true,
                           maintainAnimation: true,
                           maintainState: true,

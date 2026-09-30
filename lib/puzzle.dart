@@ -11,7 +11,7 @@ class Puzzle {
   String puzzleLink = '';
   String puzzleName = '';
 
-  ArrangementType arrangement = ArrangementType.AlignedWithSolution;
+  ArrangementType arrangement = ArrangementType.alignedWithSolution;
 
   List<Letter> anagramLetters = [];
   List<Letter> solutionLetters = [];
@@ -156,9 +156,9 @@ class Puzzle {
 
   void arrange() {
     switch (arrangement) {
-      case ArrangementType.Random:
+      case ArrangementType.random:
         return;
-      case ArrangementType.StackedLeft:
+      case ArrangementType.centred:
         for (int i = 0; i < length - 1; i++) {
           if (anagramLetters[i].isEmpty) {
             int? j = findIndexOfFirstNonEmptyLetter(anagramLetters, reverse: true);
@@ -167,7 +167,7 @@ class Puzzle {
             swapLetters(anagramLetters[i], anagramLetters[j]);
           }
         }
-      case ArrangementType.AlignedWithSolution:
+      case ArrangementType.alignedWithSolution:
         for (int i = 0; i < length; i++) {
           if (solutionLetters[i].isEmpty) {
             if (anagramLetters[i].isEmpty) {
@@ -309,13 +309,13 @@ class Letter {
 
 enum LetterType { anagram, solution, seperator }
 
-enum ArrangementType { Random, StackedLeft, AlignedWithSolution }
+enum ArrangementType { random, centred, alignedWithSolution }
 
-const ArrangementTypeNames = {
-  ArrangementType.Random: 'Random',
-  ArrangementType.StackedLeft: 'Stacked Left',
-  ArrangementType.AlignedWithSolution: 'Align with Solution',
-};
+const arrangementTypeNames = [
+  'Random',
+  'Centred',
+  'Align with Solution',
+];
 
 String cleanString(String str) {
   // Strip out blanks and convert to LC
