@@ -22,8 +22,6 @@ import 'package:settings_ui/settings_ui.dart';
 // theme selection
 // centre puzzle
 
-
-
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await settings.load();
@@ -662,6 +660,7 @@ class PuzzleSolverPageState extends State<PuzzleSolverPage> {
           widget.puzzle.dropLetter(letter);
         }
       }
+      widget.puzzle.arrange();
       _selectionID = PuzzleSolverPage.noSelection;
     });
   }
@@ -742,17 +741,24 @@ class PuzzleSolverPageState extends State<PuzzleSolverPage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
                     for (var l in widget.puzzle.anagramLetters)
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: settings.tilePadding,
-                          vertical: settings.tilePadding,
+                      if (!l.isEmpty | true) // todo set from settings
+                        Visibility(
+                          visible: !l.isEmpty,
+                          maintainSize: true,
+                          maintainAnimation: true,
+                          maintainState: true,
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: settings.tilePadding,
+                              vertical: settings.tilePadding,
+                            ),
+                            child: Tile(
+                              letter: l,
+                              onTap: onLetterTap,
+                              isSelected: isSelected,
+                            ),
+                          ),
                         ),
-                        child: Tile(
-                          letter: l,
-                          onTap: onLetterTap,
-                          isSelected: isSelected,
-                        ),
-                      ),
                   ],
                 ),
                 Center(
