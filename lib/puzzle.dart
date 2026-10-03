@@ -120,7 +120,7 @@ class Puzzle {
       swapLetters(solutionLetters[i], findFirstLetter(anagramLetters, known));
       solutionLetters[i].isLocked = true;
     }
-    shuffle();
+    arrange();
   }
 
   void reset() {
@@ -141,7 +141,7 @@ class Puzzle {
         }
       }
     }
-    shuffle();
+    arrange();
   }
 
   void shuffle() {
@@ -161,7 +161,10 @@ class Puzzle {
       case ArrangementType.centred:
         for (int i = 0; i < length - 1; i++) {
           if (anagramLetters[i].isEmpty) {
-            int? j = findIndexOfFirstNonEmptyLetter(anagramLetters, reverse: true);
+            int? j = findIndexOfFirstNonEmptyLetter(
+              anagramLetters,
+              reverse: true,
+            );
             if (j == null) return;
             if (j < i) return;
             swapLetters(anagramLetters[i], anagramLetters[j]);
@@ -171,7 +174,10 @@ class Puzzle {
         for (int i = 0; i < length; i++) {
           if (solutionLetters[i].isEmpty) {
             if (anagramLetters[i].isEmpty) {
-              Letter? l = findFirstNonEmptyLetter(anagramLetters, reverse: true);
+              Letter? l = findFirstNonEmptyLetter(
+                anagramLetters,
+                reverse: true,
+              );
               swapLetters(anagramLetters[i], l);
             }
           } else {
@@ -192,6 +198,16 @@ class Puzzle {
     return str;
   }
 
+  int numberOfEmptyLetters() {
+    int count = 0;
+    for (int i = 0; i < length; i++) {
+      if (solutionLetters[i].isEmpty) {
+        count++;
+      }
+    }
+    return count;
+  }
+
   Letter? findFirstLetter(
     List<Letter> letters,
     String letter, {
@@ -207,20 +223,24 @@ class Puzzle {
   Letter? findFirstEmptyLetter(List<Letter> letters, {bool reverse = false}) =>
       findFirstLetter(letters, Letter.emptyLetter, reverse: reverse);
 
-  int? findIndexOfFirstNonEmptyLetter(List<Letter> letters, {bool reverse = false}) {
-      for (int i = 0; i < length; i++) {
-        int j = reverse ? length - 1 - i : i;
-        if (letters[j].content != Letter.emptyLetter) return j;
-      }
+  int? findIndexOfFirstNonEmptyLetter(
+    List<Letter> letters, {
+    bool reverse = false,
+  }) {
+    for (int i = 0; i < length; i++) {
+      int j = reverse ? length - 1 - i : i;
+      if (letters[j].content != Letter.emptyLetter) return j;
+    }
     return null;
   }
 
-  Letter? findFirstNonEmptyLetter(List<Letter> letters, {bool reverse = false}) {
+  Letter? findFirstNonEmptyLetter(
+    List<Letter> letters, {
+    bool reverse = false,
+  }) {
     int? i = findIndexOfFirstNonEmptyLetter(letters, reverse: reverse);
-    return i == null? null: letters[i];
+    return i == null ? null : letters[i];
   }
-
-
 
   Letter? findLetterByID(int id) {
     for (int i = 0; i < length; i++) {
@@ -239,9 +259,17 @@ class Puzzle {
   void swapLetters(Letter? letter1, Letter? letter2) {
     if (letter1 == null || letter2 == null) return;
     if (letter1.isLocked || letter2.isLocked) return;
+    int lettersToPlaceBefore = numberOfEmptyLetters();
     String s = letter1.content;
     letter1.content = letter2.content;
     letter2.content = s;
+    // fill in last letter if there were 2 and there is now 1 letter to place
+    if ((lettersToPlaceBefore == 2) & (numberOfEmptyLetters() == 1)) {
+      swapLetters(
+        findFirstNonEmptyLetter(anagramLetters),
+        findFirstEmptyLetter(solutionLetters),
+      );
+    }
   }
 
   void dropLetter(Letter? letter) {
@@ -311,11 +339,7 @@ enum LetterType { anagram, solution, seperator }
 
 enum ArrangementType { random, centred, alignedWithSolution }
 
-const arrangementTypeNames = [
-  'Random',
-  'Centred',
-  'Align with Solution',
-];
+const arrangementTypeNames = ['Random', 'Centred', 'Align with Solution'];
 
 String cleanString(String str) {
   // Strip out blanks and convert to LC
