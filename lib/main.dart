@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter_color_picker_plus/flutter_color_picker_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:granama2/puzzle.dart';
@@ -10,13 +9,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 // TODO
 // Sort out colour picker - cancel, preview, dot at end
+// centre puzzle
 // Settings sections
-// go button in app bar
 // on loss of focus update for clue
 // drag letters
 // background tile colour
 // theme selection
-// centre puzzle
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -72,6 +70,7 @@ class Settings {
   final double solverRowSpacing = 10;
   final double tileSize = 40;
   final double tilePadding = 2.5;
+  final int minNumberOfLetters = 3;
   double anagramTileRadiusPC = 0;
   double solutionTileRadiusPC = 0;
   Color _selectedColor = Colors.yellow;
@@ -189,9 +188,7 @@ class _TileSettingsSectionState extends State<TileSettingsSection> {
 }
 
 class PuzzleSettingsScreen extends StatefulWidget {
-  //PuzzleSettingsScreen({super.key, required Settings settings});
   PuzzleSettingsScreen({super.key});
-  //late final Settings settings;
   final Letter lockedLetter = Letter(type: LetterType.solution);
   final Letter selectedLetter = Letter(type: LetterType.anagram);
   final Letter solutionLetter = Letter(type: LetterType.solution);
@@ -243,11 +240,11 @@ class _PuzzleSettingsScreenState extends State<PuzzleSettingsScreen> {
                 title: const Text('Colours'),
                 tiles: [
                   SettingColorTile(
-                    // icon: Tile(
-                    //   letter: widget.lockedLetter,
-                    //   onTap: (p0) {},
-                    //   isSelected: (p0) => false,
-                    // ),
+                    icon: Tile(
+                      letter: widget.lockedLetter,
+                      onTap: (p0) {},
+                      isSelected: (p0) => false,
+                    ),
                     title: const Text('Locked colour'),
                     dialogTitle: 'Pick Locked colour',
                     colorPickers: [ColorPickerType.primary],
@@ -260,11 +257,11 @@ class _PuzzleSettingsScreenState extends State<PuzzleSettingsScreen> {
                     },
                   ),
                   SettingColorTile(
-                    // icon: Tile(
-                    //   letter: widget.selectedLetter,
-                    //   onTap: (p0) {},
-                    //   isSelected: (p0) => true,
-                    // ),
+                    icon: Tile(
+                      letter: widget.selectedLetter,
+                      onTap: (p0) {},
+                      isSelected: (p0) => true,
+                    ),
                     title: const Text('Selected colour'),
                     dialogTitle: 'Pick Selected colour',
                     colorPickers: [ColorPickerType.primary],
@@ -413,13 +410,16 @@ class PuzzleSetupPageState extends State<PuzzleSetupPage> {
               await Navigator.push(
                 context,
                 MaterialPageRoute<void>(
-                  builder: (context) =>
-                      PuzzleSettingsScreen(), //settings: settings),
+                  builder: (context) => PuzzleSettingsScreen(),
                 ),
               );
               puzzle.arrangement = settings.arrangement;
               setState(() {});
             },
+          ),
+          IconButton(
+            icon: const Icon(Icons.arrow_forward),
+            onPressed: enableGoButton ? go : null,
           ),
         ],
       ),
@@ -448,10 +448,17 @@ class PuzzleSetupPageState extends State<PuzzleSetupPage> {
                 onChange: (String s) {
                   int letters = cleanString(s).length;
                   setState(() {
-                    enableGoButton = letters > 2;
+                    enableGoButton = letters >= settings.minNumberOfLetters;
                   });
-                  if (letters == 0) return '';
-                  if (letters == 1) return '1 letter';
+                  if (letters == 0) {
+                    return '${settings.minNumberOfLetters} or more letters required...';
+                  }
+                  if (letters == 1) {
+                    return '$letters letter, ${settings.minNumberOfLetters} or more required...';
+                  }
+                  if (letters < settings.minNumberOfLetters) {
+                    return '$letters letters, ${settings.minNumberOfLetters} or more required...';
+                  }
                   return '$letters letters';
                 },
               ),
