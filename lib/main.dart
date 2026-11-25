@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:granama2/puzzle.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';

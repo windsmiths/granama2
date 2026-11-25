@@ -14,7 +14,8 @@ dependencies:
   shared_preferences: ^2.5.5
   settings_ui: ^3.0.1
   flutter_color_picker_plus: ^2.2.1
-  settings_tiles: ^6.0.1
+  settings_tiles: ^8.0.0
+  material_ui: ^1.11.1
 
 dev_dependencies:
   flutter_test:
