@@ -3,12 +3,11 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:granama2/puzzle.dart';
+import 'package:granama2/settings.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'package:settings_tiles/settings_tiles.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 // TODO
-// Sort out colour picker - cancel, preview, dot at end
 // centre puzzle
 // Settings sections
 // on loss of focus update for clue
@@ -19,110 +18,50 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await settings.load();
-  runApp(const MaterialApp(title: 'Granama', home: PuzzleSetupPage()));
-}
-
-class Settings {
-  Future<void> load() async {
-    int color;
-    bool uc;
-    int a;
-    color = await _load('selectedColor', _selectedColor.toARGB32());
-    _selectedColor = Color(color);
-    color = await _load('lockedColor', _lockedColor.toARGB32());
-    _lockedColor = Color(color);
-    uc = await _load('solutionLettersUC', _solutionLettersUC);
-    _solutionLettersUC = uc;
-    uc = await _load('anagramLettersUC', _anagramLettersUC);
-    _anagramLettersUC = uc;
-    a = await _load('arrangement', _arrangement.index);
-    _arrangement = ArrangementType.values[a];
-  }
-
-  Future _load(String key, defaultValue) async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.get(key) ?? defaultValue;
-  }
-
-  Future<void> _saveString(String key, String value) async {
-    final prefs = await SharedPreferences.getInstance();
-    prefs.setString(key, value);
-  }
-
-  Future<void> _saveInt(String key, value) async {
-    final prefs = await SharedPreferences.getInstance();
-    prefs.setInt(key, value);
-  }
-
-  Future<void> _saveDouble(String key, double value) async {
-    final prefs = await SharedPreferences.getInstance();
-    prefs.setDouble(key, value);
-  }
-
-  Future<void> _saveBool(String key, bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    prefs.setBool(key, value);
-  }
-
-  final double inputEdgeInset = 8;
-  final double setupRowSpacing = 5;
-  final double solverColumnSpacing = 10;
-  final double solverRowSpacing = 10;
-  final double tileSize = 40;
-  final double tilePadding = 2.5;
-  final int minNumberOfLetters = 3;
-  double anagramTileRadiusPC = 0;
-  double solutionTileRadiusPC = 0;
-  Color _selectedColor = Colors.yellow;
-  Color _lockedColor = Colors.green;
-  bool _solutionLettersUC = true;
-  bool _anagramLettersUC = true;
-  ArrangementType _arrangement = ArrangementType.alignedWithSolution;
-
-  Color get selectedColor => _selectedColor;
-  void setSelectedColor(Color color) {
-    _selectedColor = color;
-    _saveInt('selectedColor', color.toARGB32());
-  }
-
-  Color get lockedColor => _lockedColor;
-  void setLockedColor(Color color) {
-    _lockedColor = color;
-    _saveInt('lockedColor', color.toARGB32());
-  }
-
-  bool get anagramLettersUC => _anagramLettersUC;
-  void setAnagramLettersUC(bool uc) {
-    _anagramLettersUC = uc;
-    _saveBool('anagramLettersUC', uc);
-  }
-
-  bool get solutionLettersUC => _solutionLettersUC;
-  void setSolutionLettersUC(bool uc) {
-    _solutionLettersUC = uc;
-    _saveBool('setSolutionLettersUC', uc);
-  }
-
-  double get anagramTileRadius => anagramTileRadiusPC / 100 * tileSize / 2;
-  void setAnagramTileRadiusPC(double pc) async {
-    anagramTileRadiusPC = pc;
-    await _saveDouble('anagramTileRadiusPC', pc);
-  }
-
-  double get solutionTileRadius => solutionTileRadiusPC / 100 * tileSize / 2;
-  void setSolutionTileRadiusPC(double pc) async {
-    solutionTileRadiusPC = pc;
-    await _saveDouble('solutionTileRadiusPC', pc);
-  }
-
-  ArrangementType get arrangement => _arrangement;
-  void setArrangement(ArrangementType a) async {
-    _arrangement = a;
-    await _saveInt('arrangement', a.index);
-  }
+  runApp(MaterialApp(title: 'Granama', home: HomeScreen()));
 }
 
 Settings settings = Settings();
+
+class HomeScreen extends StatefulWidget {
+  final List<Puzzle> puzzles = [Puzzle(), Puzzle(), Puzzle()];
+
+  HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  @override
+  Widget build(BuildContext context) {
+    const title = 'Anagrams';
+    return Scaffold(
+      appBar: AppBar(title: const Text(title)),
+      body: ListView.builder(
+        itemCount: widget.puzzles.length,
+        prototypeItem: ListTile(
+          title: Text('0. ${widget.puzzles.first.title}'),
+        ),
+        itemBuilder: (context, index) {
+          return ListTile(
+            title: Text('${index + 1}. ${widget.puzzles[index].title}'),
+            onTap: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (context) =>
+                      PuzzleSetupPage(puzzle: widget.puzzles[index]),
+                ),
+              );
+              setState(() {});
+            },
+          );
+        },
+      ),
+    );
+  }
+}
 
 class TileSettingsSection extends StatefulWidget {
   const TileSettingsSection({
@@ -316,160 +255,189 @@ class _PuzzleSettingsScreenState extends State<PuzzleSettingsScreen> {
 }
 
 class PuzzleSetupPage extends StatefulWidget {
-  const PuzzleSetupPage({super.key});
+  const PuzzleSetupPage({super.key, required this.puzzle});
+
+  final Puzzle puzzle;
+
   @override
-  State<PuzzleSetupPage> createState() => PuzzleSetupPageState();
+  State<PuzzleSetupPage> createState() => _PuzzleSetupPageState();
 }
 
-class PuzzleSetupPageState extends State<PuzzleSetupPage> {
-  late StreamSubscription _intentSub;
-  final Puzzle puzzle = Puzzle();
+class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
+  //late StreamSubscription _intentSub;
 
   final _formatKey = GlobalKey<_InputSectionState>();
   final _clueKey = GlobalKey<_InputSectionState>();
   final _lettersKey = GlobalKey<_InputSectionState>();
+  bool initialised = false;
   bool enableGoButton = false;
 
   @override
   void initState() {
     super.initState();
 
-    // Listen to media sharing coming from outside the app while the app is in  memory.
-    _intentSub = ReceiveSharingIntent.instance.getMediaStream().listen(
-      (values) {
-        setState(() {
-          if (values.isNotEmpty) {
-            SharedMediaFile value = values[0];
-            if (value.type == SharedMediaType.text) {
-              _clueKey.currentState!.text = value.path;
-              _clueKey.currentState!._onSubmit();
-            }
-          }
-          // Tell the library that we are done processing the intent.
-          ReceiveSharingIntent.instance.reset();
-        });
-      },
-      onError: (err) {
-        print("getIntentDataStream error: $err");
-      },
-    );
-
-    // Get the media sharing coming from outside the app while the app is closed.
-    ReceiveSharingIntent.instance.getInitialMedia().then((values) {
-      setState(() {
-        if (values.isNotEmpty) {
-          SharedMediaFile value = values[0];
-          if (value.type == SharedMediaType.text) {
-            _clueKey.currentState!.text = value.path;
-            _clueKey.currentState!._onSubmit();
-          }
-        }
-        // Tell the library that we are done processing the intent.
-        ReceiveSharingIntent.instance.reset();
-      });
-    });
+    //   // Listen to media sharing coming from outside the app while the app is in  memory.
+    //   _intentSub = ReceiveSharingIntent.instance.getMediaStream().listen(
+    //     (values) {
+    //       setState(() {
+    //         if (values.isNotEmpty) {
+    //           SharedMediaFile value = values[0];
+    //           if (value.type == SharedMediaType.text) {
+    //             _clueKey.currentState!.text = value.path;
+    //             _clueKey.currentState!._onSubmit();
+    //           }
+    //         }
+    //         // Tell the library that we are done processing the intent.
+    //         ReceiveSharingIntent.instance.reset();
+    //       });
+    //     },
+    //     onError: (err) {
+    //       print("getIntentDataStream error: $err");
+    //     },
+    //   );
+    //
+    //   // Get the media sharing coming from outside the app while the app is closed.
+    //   ReceiveSharingIntent.instance.getInitialMedia().then((values) {
+    //     setState(() {
+    //       if (values.isNotEmpty) {
+    //         SharedMediaFile value = values[0];
+    //         if (value.type == SharedMediaType.text) {
+    //           _clueKey.currentState!.text = value.path;
+    //           _clueKey.currentState!._onSubmit();
+    //         }
+    //       }
+    //       // Tell the library that we are done processing the intent.
+    //       ReceiveSharingIntent.instance.reset();
+    //     });
+    //   });
   }
-
-  @override
-  void dispose() {
-    _intentSub.cancel();
-    super.dispose();
-  }
+  //
+  // @override
+  // void dispose() {
+  //   _intentSub.cancel();
+  //   super.dispose();
+  // }
 
   void parseClue(String clue) {
     _formatKey.currentState?.text = formatFromClue(clue);
   }
 
-  void go() {
+  String getHelperText(String s) {
+    int letters = cleanString(s).length;
+
+    if (letters == 0) {
+      return '${settings.minNumberOfLetters} or more letters required...';
+    }
+    if (letters == 1) {
+      return '$letters letter, ${settings.minNumberOfLetters} or more required...';
+    }
+    if (letters < settings.minNumberOfLetters) {
+      return '$letters letters, ${settings.minNumberOfLetters} or more required...';
+    }
+    return '$letters letters';
+  }
+
+  bool getEnableGo(String s) {
+    int letters = cleanString(s).length;
+    return letters >= settings.minNumberOfLetters;
+  }
+
+  void save() {
     String clue = _clueKey.currentState!.text;
     String format = _formatKey.currentState!.text;
     String letters = _lettersKey.currentState!.text;
+    widget.puzzle.clue = clue;
+    widget.puzzle.format = format;
+    widget.puzzle.letters = letters;
+  }
 
+  void go() {
+    String letters = _lettersKey.currentState!.text;
     if (cleanString(letters).isEmpty) return;
-    puzzle.clue = clue;
-    puzzle.format = format;
-    puzzle.letters = letters;
+    save();
     Navigator.push(
       context,
       MaterialPageRoute<void>(
-        builder: (context) => PuzzleSolverPage(puzzle: puzzle),
+        builder: (context) => PuzzleSolverPage(puzzle: widget.puzzle),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      resizeToAvoidBottomInset: true,
-      appBar: AppBar(
-        title: const Text('Anagram Setup'),
-        actions: <Widget>[
-          IconButton(
-            icon: Icon(Icons.settings),
-            onPressed: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (context) => PuzzleSettingsScreen(),
+    if (!initialised) {
+      enableGoButton = getEnableGo(widget.puzzle.letters);
+      initialised = true;
+    }
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (bool didPop, result) async {
+        save();
+      },
+      child: Scaffold(
+        resizeToAvoidBottomInset: true,
+        appBar: AppBar(
+          title: const Text('Anagram Setup'),
+          actions: <Widget>[
+            IconButton(
+              icon: Icon(Icons.settings),
+              onPressed: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (context) => PuzzleSettingsScreen(),
+                  ),
+                );
+                widget.puzzle.arrangement = settings.arrangement;
+                setState(() {});
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.arrow_forward),
+              onPressed: enableGoButton ? go : null,
+            ),
+          ],
+        ),
+        body: SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.only(right: settings.inputEdgeInset),
+            child: Column(
+              spacing: settings.setupRowSpacing,
+              children: <Widget>[
+                InputSection(
+                  key: _clueKey,
+                  title: 'Clue',
+                  prompt: 'Paste clue here (optional)...',
+                  onSubmit: parseClue,
+                  allowMultiline: true,
+                  initialValue: widget.puzzle.clue,
                 ),
-              );
-              puzzle.arrangement = settings.arrangement;
-              setState(() {});
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.arrow_forward),
-            onPressed: enableGoButton ? go : null,
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.only(right: settings.inputEdgeInset),
-          child: Column(
-            spacing: settings.setupRowSpacing,
-            children: <Widget>[
-              InputSection(
-                key: _clueKey,
-                title: 'Clue',
-                prompt: 'Paste clue here (optional)...',
-                onSubmit: parseClue,
-                allowMultiline: true,
-              ),
-              InputSection(
-                key: _formatKey,
-                title: 'Format',
-                prompt: 'Clue format (optional), e.g. 6,3',
-              ),
-              InputSection(
-                key: _lettersKey,
-                title: 'Solution Letters',
-                prompt: 'Solution Letters...',
-                onChange: (String s) {
-                  int letters = cleanString(s).length;
-                  setState(() {
-                    enableGoButton = letters >= settings.minNumberOfLetters;
-                  });
-                  if (letters == 0) {
-                    return '${settings.minNumberOfLetters} or more letters required...';
-                  }
-                  if (letters == 1) {
-                    return '$letters letter, ${settings.minNumberOfLetters} or more required...';
-                  }
-                  if (letters < settings.minNumberOfLetters) {
-                    return '$letters letters, ${settings.minNumberOfLetters} or more required...';
-                  }
-                  return '$letters letters';
-                },
-              ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: IconButton(
-                  icon: const Icon(Icons.arrow_forward),
-                  onPressed: enableGoButton ? go : null,
+                InputSection(
+                  key: _formatKey,
+                  title: 'Format',
+                  prompt: 'Clue format (optional), e.g. 6,3',
+                  initialValue: widget.puzzle.format,
                 ),
-              ),
-            ],
+                InputSection(
+                  key: _lettersKey,
+                  title: 'Solution Letters',
+                  prompt: 'Solution Letters...',
+                  initialValue: widget.puzzle.letters,
+                  getHelperText: getHelperText,
+                  onChange: (String s) {
+                    enableGoButton = getEnableGo(s);
+                    setState(() {});
+                  },
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: IconButton(
+                    icon: const Icon(Icons.arrow_forward),
+                    onPressed: enableGoButton ? go : null,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -482,6 +450,8 @@ class InputSection extends StatefulWidget {
     super.key,
     required this.title,
     this.prompt,
+    this.initialValue,
+    this.getHelperText,
     this.onChange,
     this.onSubmit,
     this.allowMultiline = false,
@@ -489,10 +459,12 @@ class InputSection extends StatefulWidget {
 
   final String title;
   final String? prompt;
+  final String? initialValue;
 
   final bool allowMultiline;
+  final String Function(String)? getHelperText;
   final void Function(String)? onSubmit;
-  final String Function(String)? onChange;
+  final void Function(String)? onChange;
 
   @override
   State<InputSection> createState() => _InputSectionState();
@@ -504,6 +476,7 @@ class _InputSectionState extends State<InputSection> {
   final TextEditingController _textEditingController = TextEditingController();
 
   String? _helperText;
+  bool initialised = false;
 
   @override
   void dispose() {
@@ -517,8 +490,9 @@ class _InputSectionState extends State<InputSection> {
 
   void _onChanged() {
     setState(() {
-      _helperText = widget.onChange?.call(_textEditingController.text);
+      _helperText = widget.getHelperText?.call(text);
     });
+    widget.onChange?.call(text);
   }
 
   void _clear() {
@@ -543,6 +517,11 @@ class _InputSectionState extends State<InputSection> {
 
   @override
   Widget build(BuildContext context) {
+    if (!initialised) {
+      text = widget.initialValue;
+      _helperText = widget.getHelperText?.call(text);
+      initialised = true;
+    }
     return Column(
       children: <Widget>[
         Row(
@@ -609,10 +588,10 @@ class PuzzleSolverPage extends StatefulWidget {
   static const int noSelection = -1;
 
   @override
-  State<PuzzleSolverPage> createState() => PuzzleSolverPageState();
+  State<PuzzleSolverPage> createState() => _PuzzleSolverPageState();
 }
 
-class PuzzleSolverPageState extends State<PuzzleSolverPage> {
+class _PuzzleSolverPageState extends State<PuzzleSolverPage> {
   int _selectionID = PuzzleSolverPage.noSelection;
 
   void onLetterTap(Letter letter) {
@@ -787,10 +766,10 @@ class Tile extends StatefulWidget {
   final bool Function(int) isSelected;
 
   @override
-  State<Tile> createState() => TileState();
+  State<Tile> createState() => _TileState();
 }
 
-class TileState extends State<Tile> {
+class _TileState extends State<Tile> {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
