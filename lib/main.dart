@@ -18,21 +18,21 @@ import 'package:settings_tiles/settings_tiles.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await settings.load();
-  runApp(MaterialApp(title: 'Granama', home: HomeScreen()));
+  runApp(MaterialApp(title: 'Granama', home: HomePage()));
 }
 
 Settings settings = Settings();
 
-class HomeScreen extends StatefulWidget {
+class HomePage extends StatefulWidget {
   final List<Puzzle> puzzles = [Puzzle(), Puzzle(), Puzzle()];
 
-  HomeScreen({super.key});
+  HomePage({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<HomePage> createState() => _HomePageState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     const title = 'Anagrams';
@@ -73,6 +73,7 @@ class TileSettingsSection extends StatefulWidget {
     required this.onUC_Change,
     required this.onRadiusPC_Change,
   });
+
   final String prefix;
   final Letter letter;
   final bool initialUC;
@@ -126,18 +127,19 @@ class _TileSettingsSectionState extends State<TileSettingsSection> {
   }
 }
 
-class PuzzleSettingsScreen extends StatefulWidget {
-  PuzzleSettingsScreen({super.key});
+class PuzzleSettingsPage extends StatefulWidget {
+  PuzzleSettingsPage({super.key});
+
   final Letter lockedLetter = Letter(type: LetterType.solution);
   final Letter selectedLetter = Letter(type: LetterType.anagram);
   final Letter solutionLetter = Letter(type: LetterType.solution);
   final Letter anagramLetter = Letter(type: LetterType.anagram);
 
   @override
-  State<PuzzleSettingsScreen> createState() => _PuzzleSettingsScreenState();
+  State<PuzzleSettingsPage> createState() => _PuzzleSettingsPageState();
 }
 
-class _PuzzleSettingsScreenState extends State<PuzzleSettingsScreen> {
+class _PuzzleSettingsPageState extends State<PuzzleSettingsPage> {
   @override
   Widget build(BuildContext context) {
     widget.lockedLetter.content = 'a';
@@ -264,59 +266,58 @@ class PuzzleSetupPage extends StatefulWidget {
 }
 
 class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
-  //late StreamSubscription _intentSub;
-
   final _formatKey = GlobalKey<_InputSectionState>();
   final _clueKey = GlobalKey<_InputSectionState>();
   final _lettersKey = GlobalKey<_InputSectionState>();
   bool initialised = false;
   bool enableGoButton = false;
 
-  @override
-  void initState() {
-    super.initState();
+  //   late StreamSubscription _intentSub;
+  //   @override
+  //   void initState() {
+  //   super.initState();
 
-    //   // Listen to media sharing coming from outside the app while the app is in  memory.
-    //   _intentSub = ReceiveSharingIntent.instance.getMediaStream().listen(
-    //     (values) {
-    //       setState(() {
-    //         if (values.isNotEmpty) {
-    //           SharedMediaFile value = values[0];
-    //           if (value.type == SharedMediaType.text) {
-    //             _clueKey.currentState!.text = value.path;
-    //             _clueKey.currentState!._onSubmit();
-    //           }
-    //         }
-    //         // Tell the library that we are done processing the intent.
-    //         ReceiveSharingIntent.instance.reset();
-    //       });
-    //     },
-    //     onError: (err) {
-    //       print("getIntentDataStream error: $err");
-    //     },
-    //   );
-    //
-    //   // Get the media sharing coming from outside the app while the app is closed.
-    //   ReceiveSharingIntent.instance.getInitialMedia().then((values) {
-    //     setState(() {
-    //       if (values.isNotEmpty) {
-    //         SharedMediaFile value = values[0];
-    //         if (value.type == SharedMediaType.text) {
-    //           _clueKey.currentState!.text = value.path;
-    //           _clueKey.currentState!._onSubmit();
-    //         }
-    //       }
-    //       // Tell the library that we are done processing the intent.
-    //       ReceiveSharingIntent.instance.reset();
-    //     });
-    //   });
-  }
+  //   // Listen to media sharing coming from outside the app while the app is in  memory.
+  //   _intentSub = ReceiveSharingIntent.instance.getMediaStream().listen(
+  //     (values) {
+  //       setState(() {
+  //         if (values.isNotEmpty) {
+  //           SharedMediaFile value = values[0];
+  //           if (value.type == SharedMediaType.text) {
+  //             _clueKey.currentState!.text = value.path;
+  //             _clueKey.currentState!._onSubmit();
+  //           }
+  //         }
+  //         // Tell the library that we are done processing the intent.
+  //         ReceiveSharingIntent.instance.reset();
+  //       });
+  //     },
+  //     onError: (err) {
+  //       print("getIntentDataStream error: $err");
+  //     },
+  //   );
   //
-  // @override
-  // void dispose() {
-  //   _intentSub.cancel();
-  //   super.dispose();
-  // }
+  //   // Get the media sharing coming from outside the app while the app is closed.
+  //   ReceiveSharingIntent.instance.getInitialMedia().then((values) {
+  //     setState(() {
+  //       if (values.isNotEmpty) {
+  //         SharedMediaFile value = values[0];
+  //         if (value.type == SharedMediaType.text) {
+  //           _clueKey.currentState!.text = value.path;
+  //           _clueKey.currentState!._onSubmit();
+  //         }
+  //       }
+  //       // Tell the library that we are done processing the intent.
+  //       ReceiveSharingIntent.instance.reset();
+  //     });
+  //   });
+  //   }
+  //
+  //   @override
+  //   void dispose() {
+  //     _intentSub.cancel();
+  //     super.dispose();
+  //   }
 
   void parseClue(String clue) {
     _formatKey.currentState?.text = formatFromClue(clue);
@@ -385,7 +386,7 @@ class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
                 await Navigator.push(
                   context,
                   MaterialPageRoute<void>(
-                    builder: (context) => PuzzleSettingsScreen(),
+                    builder: (context) => PuzzleSettingsPage(),
                   ),
                 );
                 widget.puzzle.arrangement = settings.arrangement;
@@ -637,7 +638,7 @@ class _PuzzleSolverPageState extends State<PuzzleSolverPage> {
               await Navigator.push(
                 context,
                 MaterialPageRoute<void>(
-                  builder: (context) => PuzzleSettingsScreen(),
+                  builder: (context) => PuzzleSettingsPage(),
                 ),
               );
               widget.puzzle.arrangement = settings.arrangement;
