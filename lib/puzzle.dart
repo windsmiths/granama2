@@ -1,6 +1,13 @@
 import 'dart:math';
 
 class Puzzle {
+  Puzzle() {
+    noOfInstances++;
+    id = noOfInstances;
+  }
+
+  static int noOfInstances = 0;
+  int id = 0;
   String _letters = '';
   String _format = '';
   String _clue = '';
@@ -64,7 +71,18 @@ class Puzzle {
 
   String get format => _format;
 
-  String get title => ('$clueName: $letters').splitMapJoin(' ');
+  String get title {
+    String title = '';
+    if (letters.length > 0) {
+      title = letters;
+      if (clueName.length > 0) {
+        title += ' ($clueName)';
+      }
+    } else {
+      title = 'Empty Puzzle';
+    }
+    return title;
+  }
 
   String get fullClueInfo => '$clueName: $clueText ($format)';
 
@@ -282,6 +300,7 @@ class Puzzle {
   @override
   String toString() =>
       'Puzzle[\n'
+      'id=$id\n'
       'clue=$clue\n'
       'letters=$letters\n'
       'format=$format\n'

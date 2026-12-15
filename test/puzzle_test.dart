@@ -20,7 +20,7 @@ void main() {
     expect(puzzle.knowns, '__u__e_s_');
     expect(puzzle.key, 'aehossttu');
     expect(puzzle.length, 9);
-    expect(puzzle.title, '19-across: has set out');    
+    expect(puzzle.title, 'has set out (19-across)');
     expect(puzzle.isGuardian, true);
     expect(puzzle.clueName, '19-across');
     expect(puzzle.clueText, 'Going west, has set out – a different way?');
