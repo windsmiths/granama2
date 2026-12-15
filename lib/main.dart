@@ -24,7 +24,7 @@ void main() async {
 Settings settings = Settings();
 
 class HomePage extends StatefulWidget {
-  final List<Puzzle> puzzles = [Puzzle(), Puzzle(), Puzzle()];
+  final List<Puzzle> puzzles = [Puzzle()];
 
   HomePage({super.key});
 
@@ -40,24 +40,47 @@ class _HomePageState extends State<HomePage> {
       appBar: AppBar(title: const Text(title)),
       body: ListView.builder(
         itemCount: widget.puzzles.length,
-        prototypeItem: ListTile(
-          title: Text('0. ${widget.puzzles.first.title}'),
-        ),
         itemBuilder: (context, index) {
-          return ListTile(
-            title: Text('${index + 1}. ${widget.puzzles[index].title}'),
-            onTap: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (context) =>
-                      PuzzleSetupPage(puzzle: widget.puzzles[index]),
-                ),
-              );
-              setState(() {});
+          return Dismissible(
+            // Each Dismissible must contain a Key. Keys allow Flutter to
+            // uniquely identify widgets.
+            key: Key('${widget.puzzles[index].id}'),
+            // Provide a function that tells the app
+            // what to do after an item has been swiped away.
+            onDismissed: (direction) {
+              // Remove the item from the data source.
+              String message = '${widget.puzzles[index].title} dismissed';
+              setState(() {
+                widget.puzzles.removeAt(index);
+              });
+              // Then show a snackbar.
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(message)));
             },
+            background: Container(color: Colors.red),
+            child: ListTile(
+              title: Text('${index + 1}. ${widget.puzzles[index].title}'),
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (context) =>
+                        PuzzleSetupPage(puzzle: widget.puzzles[index]),
+                  ),
+                );
+                setState(() {});
+              },
+            ),
           );
         },
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          setState(() {
+            widget.puzzles.add(Puzzle());
+          });
+        },
+        child: Icon(Icons.add),
       ),
     );
   }
