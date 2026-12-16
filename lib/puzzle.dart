@@ -72,16 +72,17 @@ class Puzzle {
   String get format => _format;
 
   String get title {
-    String title = '';
-    if (letters.length > 0) {
-      title = letters;
-      if (clueName.length > 0) {
-        title += ' ($clueName)';
-      }
-    } else {
-      title = 'Empty Puzzle';
+    if (isEmpty) {
+      return 'Empty Puzzle';
     }
-    return title;
+    String title = letters.length > 0 ? '${letters.trim()} ' : 'No Letters ';
+    if (format.length > 0) {
+      title += '(${format.trim()}) ';
+    }
+    if (clueName.length > 0) {
+      title += '(${clueName.trim()}) ';
+    }
+    return title.trim();
   }
 
   String get fullClueInfo => '$clueName: $clueText ($format)';
@@ -89,6 +90,8 @@ class Puzzle {
   String get clueTextWithFormat => '$clueText ($format)';
 
   bool get isGuardian => puzzleName.contains('Guardian');
+
+  bool get isEmpty => _letters == '' && _format == '' && _clue == '';
 
   int get length => key.length;
 
@@ -301,6 +304,7 @@ class Puzzle {
   String toString() =>
       'Puzzle[\n'
       'id=$id\n'
+      'isEmpty=$isEmpty\n'
       'clue=$clue\n'
       'letters=$letters\n'
       'format=$format\n'

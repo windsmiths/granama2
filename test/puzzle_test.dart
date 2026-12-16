@@ -20,13 +20,13 @@ void main() {
     expect(puzzle.knowns, '__u__e_s_');
     expect(puzzle.key, 'aehossttu');
     expect(puzzle.length, 9);
-    expect(puzzle.title, 'has set out (19-across)');
+    expect(puzzle.title, 'has set out (5-4) (19-across)');
     expect(puzzle.isGuardian, true);
     expect(puzzle.clueName, '19-across');
     expect(puzzle.clueText, 'Going west, has set out – a different way?');
     expect(puzzle.puzzleName, 'Guardian Cryptic crossword No 30,103');
     expect(puzzle.puzzleLink, 'https://www.theguardian.com/crosswords/cryptic/30103');
-
+    expect(puzzle.isEmpty, false);
 
     print(puzzle);
   });
