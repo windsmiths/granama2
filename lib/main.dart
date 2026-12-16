@@ -33,6 +33,82 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  late StreamSubscription _intentSub;
+  @override
+  void initState() {
+    super.initState();
+
+    // Listen to media sharing coming from outside the app while the app is in  memory.
+    _intentSub = ReceiveSharingIntent.instance.getMediaStream().listen(
+      (values) {
+        setState(() {
+          if (values.isNotEmpty) {
+            SharedMediaFile value = values[0];
+            if (value.type == SharedMediaType.text) {
+              sendShare(value.path);
+            }
+          }
+          // Tell the library that we are done processing the intent.
+          ReceiveSharingIntent.instance.reset();
+        });
+      },
+      onError: (err) {
+        print("getIntentDataStream error: $err");
+      },
+    );
+
+    // Get the media sharing coming from outside the app while the app is closed.
+    ReceiveSharingIntent.instance.getInitialMedia().then(
+      (values) {
+        setState(() {
+          if (values.isNotEmpty) {
+            SharedMediaFile value = values[0];
+            if (value.type == SharedMediaType.text) {
+              sendShare(value.path);
+            }
+          }
+          // Tell the library that we are done processing the intent.
+          ReceiveSharingIntent.instance.reset();
+        });
+      },
+      onError: (err) {
+        print("getInitialMedia error: $err");
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _intentSub.cancel();
+    super.dispose();
+  }
+
+  void sendShare(String clue) {
+    int index = -1;
+    for (int i = 0; i < widget.puzzles.length; i++) {
+      if (widget.puzzles[i].isEmpty) {
+        index = i;
+      }
+    }
+    if (index < 0) {
+      index = widget.puzzles.length;
+      widget.puzzles.add(Puzzle());
+    }
+    widget.puzzles[index].clue = clue;
+    widget.puzzles[index].format = formatFromClue(clue);
+    onTap(index);
+  }
+
+  void onTap(int index) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (context) => PuzzleSetupPage(puzzle: widget.puzzles[index]),
+      ),
+    );
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     const title = 'Anagrams';
@@ -53,22 +129,15 @@ class _HomePageState extends State<HomePage> {
               setState(() {
                 widget.puzzles.removeAt(index);
               });
-              // Then show a snackbar.
+              // Then show a snack bar.
               ScaffoldMessenger.of(context)
                   .showSnackBar(SnackBar(content: Text(message)));
             },
             background: Container(color: Colors.red),
             child: ListTile(
               title: Text('${index + 1}. ${widget.puzzles[index].title}'),
-              onTap: () async {
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (context) =>
-                        PuzzleSetupPage(puzzle: widget.puzzles[index]),
-                  ),
-                );
-                setState(() {});
+              onTap: () {
+                onTap(index);
               },
             ),
           );
@@ -294,53 +363,6 @@ class _PuzzleSetupPageState extends State<PuzzleSetupPage> {
   final _lettersKey = GlobalKey<_InputSectionState>();
   bool initialised = false;
   bool enableGoButton = false;
-
-  //   late StreamSubscription _intentSub;
-  //   @override
-  //   void initState() {
-  //   super.initState();
-
-  //   // Listen to media sharing coming from outside the app while the app is in  memory.
-  //   _intentSub = ReceiveSharingIntent.instance.getMediaStream().listen(
-  //     (values) {
-  //       setState(() {
-  //         if (values.isNotEmpty) {
-  //           SharedMediaFile value = values[0];
-  //           if (value.type == SharedMediaType.text) {
-  //             _clueKey.currentState!.text = value.path;
-  //             _clueKey.currentState!._onSubmit();
-  //           }
-  //         }
-  //         // Tell the library that we are done processing the intent.
-  //         ReceiveSharingIntent.instance.reset();
-  //       });
-  //     },
-  //     onError: (err) {
-  //       print("getIntentDataStream error: $err");
-  //     },
-  //   );
-  //
-  //   // Get the media sharing coming from outside the app while the app is closed.
-  //   ReceiveSharingIntent.instance.getInitialMedia().then((values) {
-  //     setState(() {
-  //       if (values.isNotEmpty) {
-  //         SharedMediaFile value = values[0];
-  //         if (value.type == SharedMediaType.text) {
-  //           _clueKey.currentState!.text = value.path;
-  //           _clueKey.currentState!._onSubmit();
-  //         }
-  //       }
-  //       // Tell the library that we are done processing the intent.
-  //       ReceiveSharingIntent.instance.reset();
-  //     });
-  //   });
-  //   }
-  //
-  //   @override
-  //   void dispose() {
-  //     _intentSub.cancel();
-  //     super.dispose();
-  //   }
 
   void parseClue(String clue) {
     _formatKey.currentState?.text = formatFromClue(clue);
