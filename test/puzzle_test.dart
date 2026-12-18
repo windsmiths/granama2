@@ -14,6 +14,7 @@ void main() {
     puzzle.clue = clue;
     puzzle.format = formatFromClue(clue);
     puzzle.letters = letters;
+    Puzzle puzzleCopy = puzzle.copy();
     expect(puzzle.clue, clue);
     expect(puzzle.letters, letters);
     expect(puzzle.format, '5-4');
@@ -27,7 +28,8 @@ void main() {
     expect(puzzle.puzzleName, 'Guardian Cryptic crossword No 30,103');
     expect(puzzle.puzzleLink, 'https://www.theguardian.com/crosswords/cryptic/30103');
     expect(puzzle.isEmpty, false);
-
+    expect(puzzle.toString(omitID: true), puzzleCopy.toString(omitID: true));
+    expect(puzzle.toString(), isNot(puzzleCopy.toString()));
     print(puzzle);
   });
 }

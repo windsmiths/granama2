@@ -26,6 +26,29 @@ class Puzzle {
   List<int?> formatPositions = [];
   List<String?> formatLetters = [];
 
+  Puzzle copy(){
+    Puzzle destination = Puzzle();
+    destination._letters = _letters;
+    destination._format = _format;
+    destination._clue = _clue;
+    destination.knowns = knowns;
+    destination.key = key;
+    destination.clueName = clueName;
+    destination.clueText = clueText;
+    destination.puzzleLink = puzzleLink;
+    destination.puzzleName = puzzleName;
+    destination.arrangement = arrangement;
+    for(int i=0; i<anagramLetters.length; i++){
+      destination.anagramLetters.add(anagramLetters[i].copy());
+    }
+    for(int i=0; i<solutionLetters.length; i++){
+      destination.solutionLetters.add(solutionLetters[i].copy());
+    }
+    destination.formatPositions = List.from(formatPositions);
+    destination.formatLetters = List.from(formatLetters);
+    return destination;
+  }
+
   set letters(String letters) {
     String newKey = sortString(cleanString(letters));
     if (newKey == key) {
@@ -300,10 +323,18 @@ class Puzzle {
     swapLetters(letter, findFirstLetter(anagramLetters, Letter.emptyLetter));
   }
 
+  String lettersToString(List<Letter> letters, {bool omitID=false}){
+    String s='';
+    for(int i=0; i < letters.length; i++) {
+      s += '${letters[i].toString(omitID: omitID)}';
+    }
+    return s;
+  }
+
   @override
-  String toString() =>
+  String toString({bool omitID=false}) =>
       'Puzzle[\n'
-      'id=$id\n'
+      'id=${omitID? '-' : id},\n'
       'isEmpty=$isEmpty\n'
       'clue=$clue\n'
       'letters=$letters\n'
@@ -317,8 +348,8 @@ class Puzzle {
       'clueText=$clueText\n'
       'puzzleName=$puzzleName\n'
       'puzzleLink=$puzzleLink\n'
-      'anagramLetters=\n$anagramLetters\n'
-      'solutionLetters=\n$solutionLetters\n'
+      'anagramLetters=\n${lettersToString(anagramLetters, omitID: omitID)}\n'
+      'solutionLetters=\n${lettersToString(solutionLetters, omitID: omitID)}\n'
       ']';
 }
 
@@ -336,6 +367,13 @@ class Letter {
   bool _isLocked = false;
   late final int id;
 
+  Letter copy() {
+    Letter destination = Letter(type: type);
+    destination.content = content;
+    destination._isLocked = _isLocked;
+    return destination;
+  }
+
   bool get isLocked => _isLocked;
 
   set isLocked(bool lock) {
@@ -349,10 +387,10 @@ class Letter {
   bool get isEmpty => content == emptyLetter;
 
   @override
-  String toString() =>
+  String toString({bool omitID=false}) =>
       'Letter['
       'type=$type, '
-      'id=$id, '
+      'id=${omitID? '-' : id}, '
       'content=$content, '
       'isLocked=$isLocked'
       ']\n';
