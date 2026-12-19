@@ -133,17 +133,26 @@ class _HomePageState extends State<HomePage> {
               ScaffoldMessenger.of(context)
                   .showSnackBar(SnackBar(content: Text(message)));
             },
-            background: Container(color: Colors.red),
+            background: Container(
+              color: Colors.red,
+              child: ListTile(
+                leading: Icon(Icons.delete, color: Colors.white),
+                trailing: Icon(Icons.delete, color: Colors.white),
+              ),
+            ),
             child: ListTile(
               title: Text('${index + 1}. ${widget.puzzles[index].title}'),
               onTap: () {
                 onTap(index);
               },
-              onLongPress: () {
-                setState(() {
-                  widget.puzzles.add(widget.puzzles[index].copy());
-                });
-              },
+              trailing: IconButton(
+                icon: Icon(Icons.copy),
+                onPressed: () {
+                  setState(() {
+                    widget.puzzles.add(widget.puzzles[index].copy());
+                  });
+                },
+              ),
             ),
           );
         },
