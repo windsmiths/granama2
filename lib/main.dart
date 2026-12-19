@@ -139,6 +139,11 @@ class _HomePageState extends State<HomePage> {
               onTap: () {
                 onTap(index);
               },
+              onLongPress: () {
+                setState(() {
+                  widget.puzzles.add(widget.puzzles[index].copy());
+                });
+              },
             ),
           );
         },
