@@ -26,7 +26,7 @@ class Puzzle {
   List<int?> formatPositions = [];
   List<String?> formatLetters = [];
 
-  Puzzle copy(){
+  Puzzle copy() {
     Puzzle destination = Puzzle();
     destination._letters = _letters;
     destination._format = _format;
@@ -38,10 +38,10 @@ class Puzzle {
     destination.puzzleLink = puzzleLink;
     destination.puzzleName = puzzleName;
     destination.arrangement = arrangement;
-    for(int i=0; i<anagramLetters.length; i++){
+    for (int i = 0; i < anagramLetters.length; i++) {
       destination.anagramLetters.add(anagramLetters[i].copy());
     }
-    for(int i=0; i<solutionLetters.length; i++){
+    for (int i = 0; i < solutionLetters.length; i++) {
       destination.solutionLetters.add(solutionLetters[i].copy());
     }
     destination.formatPositions = List.from(formatPositions);
@@ -98,11 +98,11 @@ class Puzzle {
     if (isEmpty) {
       return 'Empty Puzzle';
     }
-    String title = letters.length > 0 ? '${letters.trim()} ' : 'No Letters ';
-    if (format.length > 0) {
+    String title = letters.isNotEmpty ? '${letters.trim()} ' : 'No Letters ';
+    if (format.isNotEmpty) {
       title += '(${format.trim()}) ';
     }
-    if (clueName.length > 0) {
+    if (clueName.isNotEmpty) {
       title += '(${clueName.trim()}) ';
     }
     return title.trim();
@@ -117,6 +117,9 @@ class Puzzle {
   bool get isEmpty => _letters == '' && _format == '' && _clue == '';
 
   int get length => key.length;
+
+  String solutionAsString({String emptyChar = ' '}) =>
+      _lettersAsString(solutionLetters, emptyChar: emptyChar);
 
   void initialise() {
     int i;
@@ -234,11 +237,12 @@ class Puzzle {
     }
   }
 
-  String lettersAsString(List<Letter> letters) {
+  String _lettersAsString(List<Letter> letters, {String emptyChar = ' '}) {
     String str = '';
     for (int i = 0; i < letters.length; i++) {
       str += letters[i].content;
     }
+    str = str.replaceAll(Letter.emptyLetter, emptyChar);
     return str;
   }
 
@@ -323,18 +327,18 @@ class Puzzle {
     swapLetters(letter, findFirstLetter(anagramLetters, Letter.emptyLetter));
   }
 
-  String lettersToString(List<Letter> letters, {bool omitID=false}){
-    String s='';
-    for(int i=0; i < letters.length; i++) {
-      s += '${letters[i].toString(omitID: omitID)}';
+  String _lettersToString(List<Letter> letters, {bool omitID = false}) {
+    String s = '';
+    for (int i = 0; i < letters.length; i++) {
+      s += letters[i].toString(omitID: omitID);
     }
     return s;
   }
 
   @override
-  String toString({bool omitID=false}) =>
+  String toString({bool omitID = false}) =>
       'Puzzle[\n'
-      'id=${omitID? '-' : id},\n'
+      'id=${omitID ? '-' : id},\n'
       'isEmpty=$isEmpty\n'
       'clue=$clue\n'
       'letters=$letters\n'
@@ -348,8 +352,8 @@ class Puzzle {
       'clueText=$clueText\n'
       'puzzleName=$puzzleName\n'
       'puzzleLink=$puzzleLink\n'
-      'anagramLetters=\n${lettersToString(anagramLetters, omitID: omitID)}\n'
-      'solutionLetters=\n${lettersToString(solutionLetters, omitID: omitID)}\n'
+      'anagramLetters=\n${_lettersToString(anagramLetters, omitID: omitID)}\n'
+      'solutionLetters=\n${_lettersToString(solutionLetters, omitID: omitID)}\n'
       ']';
 }
 
@@ -387,10 +391,10 @@ class Letter {
   bool get isEmpty => content == emptyLetter;
 
   @override
-  String toString({bool omitID=false}) =>
+  String toString({bool omitID = false}) =>
       'Letter['
       'type=$type, '
-      'id=${omitID? '-' : id}, '
+      'id=${omitID ? '-' : id}, '
       'content=$content, '
       'isLocked=$isLocked'
       ']\n';

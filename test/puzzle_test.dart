@@ -28,6 +28,8 @@ void main() {
     expect(puzzle.puzzleName, 'Guardian Cryptic crossword No 30,103');
     expect(puzzle.puzzleLink, 'https://www.theguardian.com/crosswords/cryptic/30103');
     expect(puzzle.isEmpty, false);
+    expect(puzzle.solutionAsString(), '  u  e s ');
+    expect(puzzle.solutionAsString(emptyChar: '_'), '__u__e_s_');
     expect(puzzle.toString(omitID: true), puzzleCopy.toString(omitID: true));
     expect(puzzle.toString(), isNot(puzzleCopy.toString()));
     print(puzzle);
