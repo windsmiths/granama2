@@ -1,6 +1,13 @@
 import 'dart:math';
 
 class Puzzle {
+  Puzzle() {
+    noOfInstances++;
+    id = noOfInstances;
+  }
+
+  static int noOfInstances = 0;
+  int id = 0;
   String _letters = '';
   String _format = '';
   String _clue = '';
@@ -18,6 +25,29 @@ class Puzzle {
 
   List<int?> formatPositions = [];
   List<String?> formatLetters = [];
+
+  Puzzle copy() {
+    Puzzle destination = Puzzle();
+    destination._letters = _letters;
+    destination._format = _format;
+    destination._clue = _clue;
+    destination.knowns = knowns;
+    destination.key = key;
+    destination.clueName = clueName;
+    destination.clueText = clueText;
+    destination.puzzleLink = puzzleLink;
+    destination.puzzleName = puzzleName;
+    destination.arrangement = arrangement;
+    for (int i = 0; i < anagramLetters.length; i++) {
+      destination.anagramLetters.add(anagramLetters[i].copy());
+    }
+    for (int i = 0; i < solutionLetters.length; i++) {
+      destination.solutionLetters.add(solutionLetters[i].copy());
+    }
+    destination.formatPositions = List.from(formatPositions);
+    destination.formatLetters = List.from(formatLetters);
+    return destination;
+  }
 
   set letters(String letters) {
     String newKey = sortString(cleanString(letters));
@@ -64,7 +94,19 @@ class Puzzle {
 
   String get format => _format;
 
-  String get title => ('$clueName: $letters').splitMapJoin(' ');
+  String get title {
+    if (isEmpty) {
+      return 'Empty Puzzle';
+    }
+    String title = letters.isNotEmpty ? '${letters.trim()} ' : 'No Letters ';
+    if (format.isNotEmpty) {
+      title += '(${format.trim()}) ';
+    }
+    if (clueName.isNotEmpty) {
+      title += '(${clueName.trim()}) ';
+    }
+    return title.trim();
+  }
 
   String get fullClueInfo => '$clueName: $clueText ($format)';
 
@@ -72,7 +114,12 @@ class Puzzle {
 
   bool get isGuardian => puzzleName.contains('Guardian');
 
+  bool get isEmpty => _letters == '' && _format == '' && _clue == '';
+
   int get length => key.length;
+
+  String solutionAsString({String emptyChar = ' '}) =>
+      _lettersAsString(solutionLetters, emptyChar: emptyChar);
 
   void initialise() {
     int i;
@@ -190,11 +237,12 @@ class Puzzle {
     }
   }
 
-  String lettersAsString(List<Letter> letters) {
+  String _lettersAsString(List<Letter> letters, {String emptyChar = ' '}) {
     String str = '';
     for (int i = 0; i < letters.length; i++) {
       str += letters[i].content;
     }
+    str = str.replaceAll(Letter.emptyLetter, emptyChar);
     return str;
   }
 
@@ -279,9 +327,19 @@ class Puzzle {
     swapLetters(letter, findFirstLetter(anagramLetters, Letter.emptyLetter));
   }
 
+  String _lettersToString(List<Letter> letters, {bool omitID = false}) {
+    String s = '';
+    for (int i = 0; i < letters.length; i++) {
+      s += letters[i].toString(omitID: omitID);
+    }
+    return s;
+  }
+
   @override
-  String toString() =>
+  String toString({bool omitID = false}) =>
       'Puzzle[\n'
+      'id=${omitID ? '-' : id},\n'
+      'isEmpty=$isEmpty\n'
       'clue=$clue\n'
       'letters=$letters\n'
       'format=$format\n'
@@ -294,8 +352,8 @@ class Puzzle {
       'clueText=$clueText\n'
       'puzzleName=$puzzleName\n'
       'puzzleLink=$puzzleLink\n'
-      'anagramLetters=\n$anagramLetters\n'
-      'solutionLetters=\n$solutionLetters\n'
+      'anagramLetters=\n${_lettersToString(anagramLetters, omitID: omitID)}\n'
+      'solutionLetters=\n${_lettersToString(solutionLetters, omitID: omitID)}\n'
       ']';
 }
 
@@ -313,6 +371,13 @@ class Letter {
   bool _isLocked = false;
   late final int id;
 
+  Letter copy() {
+    Letter destination = Letter(type: type);
+    destination.content = content;
+    destination._isLocked = _isLocked;
+    return destination;
+  }
+
   bool get isLocked => _isLocked;
 
   set isLocked(bool lock) {
@@ -326,10 +391,10 @@ class Letter {
   bool get isEmpty => content == emptyLetter;
 
   @override
-  String toString() =>
+  String toString({bool omitID = false}) =>
       'Letter['
       'type=$type, '
-      'id=$id, '
+      'id=${omitID ? '-' : id}, '
       'content=$content, '
       'isLocked=$isLocked'
       ']\n';
