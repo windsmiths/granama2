@@ -142,6 +142,7 @@ class _HomePageState extends State<HomePage> {
             ),
             child: ListTile(
               title: Text('${index + 1}. ${widget.puzzles[index].title}'),
+              subtitle: Text(widget.puzzles[index].solutionAsString(emptyChar: '_')),
               onTap: () {
                 onTap(index);
               },
@@ -677,7 +678,7 @@ class _PuzzleSolverPageState extends State<PuzzleSolverPage> {
   void copy() async {
     Clipboard.setData(
       ClipboardData(
-        text: widget.puzzle.lettersAsString(widget.puzzle.solutionLetters),
+        text: widget.puzzle.solutionAsString(),
       ),
     );
   }
